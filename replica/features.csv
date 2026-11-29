@@ -1,0 +1,16 @@
+feature,area,priority,original,clone,notes
+Locked door before any preview,access,must,yes,yes,already built
+Blind wait with no position,access,must,yes,yes,already built
+Rejected applicants never told,access,must,yes,yes,policy only; nothing built yet
+Acceptance by email,access,must,yes,partial,mocked; real email needs backend
+Paywall before access,money,must,yes,partial,demo sheet only
+Limited daily set,discover,must,yes,yes,runs out until 9am
+Profile with song,profile,must,yes,partial,song is a text line; no playback
+Slideshow profile as mood not form,profile,should,yes,partial,photo ticks exist; placeholder art
+Mutual-like match,match,must,yes,yes,
+Screenshot warning,privacy,should,yes,no,in product.md; not in app
+Committee reviews applications,access,should,yes,no,needs backend and reviewers
+Social link proof,application,could,yes,no,Lettered uses sport + school instead
+Paid Skip the Wait,money,skip,yes,no,contradicts locked decisions
+Paid Direct Requests,money,could,yes,no,decide later; not needed for launch
+Network / careers,network,skip,yes,no,cut for now

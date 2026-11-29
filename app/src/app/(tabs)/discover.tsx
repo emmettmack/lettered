@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NowPlaying } from '@/components/NowPlaying';
 import { Photo } from '@/components/Photo';
 import { Glass, Sans, Serif, tap } from '@/components/ui';
 import { people, type Mode } from '@/lib/data';
@@ -13,7 +14,7 @@ import { color, font } from '@/lib/theme';
 // A short, curated set each day. When it runs out, it's out until tomorrow.
 export default function Discover() {
   const i = useSafeAreaInsets();
-  const { mode, setMode, seen, decide, paused, home, trips } = useStore();
+  const { mode, setMode, seen, decide, paused, home, trips, noticed, set } = useStore();
   const t = today();
   const here = trips.find((x) => t >= x.start && t <= x.end);
   const upcoming = trips.find((x) => x.start > t);
@@ -72,10 +73,7 @@ export default function Discover() {
           </Text>
           <Sans style={{ fontFamily: font.sansMedium, marginTop: 6 }}>{p.what}</Sans>
           <Sans muted style={{ marginTop: 4 }}>{p.note}</Sans>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent }} />
-            <Sans muted style={{ fontSize: 13 }}>{p.song}</Sans>
-          </View>
+          <NowPlaying song={p.song} tint={accent} />
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
             <Pressable accessibilityRole="button" onPress={() => choose(false)} style={{ borderRadius: 28 }}>
               <Glass style={{ height: 56, paddingHorizontal: 26, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
@@ -89,6 +87,16 @@ export default function Discover() {
         </View>
       ) : (
         <Empty title="That’s everyone for today." body="New letters arrive at nine tomorrow morning." />
+      )}
+
+      {!noticed && !paused && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,12,11,0.88)', justifyContent: 'center', paddingHorizontal: 32 }]}>
+          <Serif style={{ fontSize: 38, lineHeight: 42 }}>Private by design.</Serif>
+          <Sans muted style={{ marginTop: 14 }}>Everyone here chose to be seen only by members. Screenshots are logged. One gets a warning. A second removes you.</Sans>
+          <Pressable accessibilityRole="button" onPress={() => { tap(); set({ noticed: true }); }} style={({ pressed }) => ({ marginTop: 32, height: 56, borderRadius: 28, backgroundColor: color.bone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}>
+            <Text style={{ fontFamily: font.sansSemi, fontSize: 16, color: color.night }}>Understood</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );

@@ -1,0 +1,73 @@
+import { supabase } from '@/lib/supabase';
+import type { Mode } from '@/lib/data';
+
+// Every call the app makes to the backend. Screens use these, never the client directly.
+// All of them throw if no project is configured; callers check `live` first.
+const db = () => {
+  if (!supabase) throw new Error('Backend not configured');
+  return supabase;
+};
+const must = <T,>(r: { data: T; error: { message: string } | null }) => {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+};
+const m = (x: Mode) => x.toLowerCase() as 'date' | 'friends';
+
+// ----- door -----
+export const sendCode = (phone: string) => db().auth.signInWithOtp({ phone });
+export const verifyCode = (phone: string, token: string) => db().auth.verifyOtp({ phone, token, type: 'sms' });
+export const signOut = () => db().auth.signOut();
+
+export type ApplicationInput = { categories: string[]; song: string; answer?: string; vouchedBy?: string };
+export async function apply(input: ApplicationInput) {
+  const { data } = await db().auth.getUser();
+  const uid = data.user?.id;
+  if (!uid) throw new Error('Not signed in');
+  must(await db().from('applications').insert({ user_id: uid, categories: input.categories, song: input.song, answer: input.answer, vouched_by: input.vouchedBy }));
+}
+
+/** 'none' | 'received' | 'accepted'. A rejection reads as 'received', forever. */
+export const applicationState = async () => must(await db().rpc('my_application_state')) as 'none' | 'received' | 'accepted';
+export const redeemCode = async (code: string) => must(await db().rpc('redeem_code', { input: code })) as boolean;
+
+// ----- membership -----
+export async function isMember() {
+  const { data } = await db().from('memberships').select('user_id').maybeSingle();
+  return !!data;
+}
+
+// ----- discover -----
+export type DeckPerson = { id: string; name: string; age: number; what: string; note: string; song: string; photo_paths: string[] };
+export const deck = async (mode: Mode) => must(await db().rpc('discover_deck', { m: m(mode) })) as DeckPerson[];
+export const decide = (target: string, mode: Mode, yes: boolean) =>
+  db().from('decisions').insert({ target_id: target, mode: m(mode), yes }).then(must);
+export const photoUrl = async (path: string) => must(await db().storage.from('photos').createSignedUrl(path, 3600))!.signedUrl;
+
+// ----- matches and chat -----
+export type MatchRow = { match_id: string; mode: string; other_id: string; name: string; what: string; last_body: string | null; last_at: string | null; unread: number };
+export const matches = async () => must(await db().rpc('my_matches')) as MatchRow[];
+export const messages = async (matchId: string) =>
+  must(await db().from('messages').select('id,sender,body,created_at').eq('match_id', matchId).order('created_at'));
+export const send = (matchId: string, body: string, me: string) =>
+  db().from('messages').insert({ match_id: matchId, sender: me, body }).then(must);
+export const markRead = (matchId: string) => db().rpc('mark_read', { mid: matchId }).then(must);
+export const listen = (matchId: string, onMessage: (row: { id: string; sender: string; body: string }) => void) => {
+  const ch = db()
+    .channel(`chat:${matchId}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${matchId}` }, (p) => onMessage(p.new as never))
+    .subscribe();
+  return () => { db().removeChannel(ch); };
+};
+
+// ----- places -----
+export type TripRow = { id: string; place: string; lat: number; lng: number; start_on: string; end_on: string; reason: string };
+export const trips = async () => must(await db().from('trips').select('*').order('start_on')) as TripRow[];
+export const saveTrip = (t: Omit<TripRow, 'id'> & { user_id: string }) => db().from('trips').insert(t).then(must);
+export const removeTrip = (id: string) => db().from('trips').delete().eq('id', id).then(must);
+
+// ----- you, safety -----
+export const updateProfile = (me: string, patch: Record<string, unknown>) => db().from('profiles').update(patch).eq('id', me).then(must);
+export const block = (me: string, target: string) => db().from('blocks').insert({ blocker: me, blocked: target }).then(must);
+export const report = (me: string, target: string, reason: string) => db().from('reports').insert({ reporter: me, target, reason }).then(must);
+export const logScreenshot = async () => must(await db().rpc('log_screenshot')) as number;
+export const deleteAccount = async () => { must(await db().rpc('delete_my_account')); await db().auth.signOut(); };

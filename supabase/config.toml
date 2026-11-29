@@ -1,0 +1,13 @@
+project_id = "lettered"
+
+[auth]
+site_url = "lettered://"
+additional_redirect_urls = ["lettered://", "http://localhost:8081"]
+enable_signup = true
+# Phone OTP is the primary door. Email is for the acceptance letter.
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+[storage]
+file_size_limit = "10MiB"

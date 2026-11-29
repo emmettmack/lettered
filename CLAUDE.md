@@ -45,7 +45,9 @@ An interest survey promised early-access signups (email/phone) their first month
 - `prototype/index.html`: the old single-file prototype. Reference only. Delete once Ben and Emmett agree the app has replaced it.
 - `index.html`: redirects GitHub Pages to the old prototype.
 - `docs/product.md`, `docs/brand.md`: accurate. Brand colors, fonts and approved copy are binding. `docs/palette.html` is superseded by brand.md.
-- Not built yet: backend, real auth, payments, codes, acceptance emails, real photos, push. All of that is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
+- `supabase/`: schema, access rules, acceptance-email function. Supabase is the backend. The app calls it through `app/src/lib/api.ts` once `app/.env` has a project URL and key; without them it runs on mock data. See `supabase/README.md`.
+- `replica/`: recon of Raya (what makes it feel exclusive). Reference only.
+- Not built yet: sign-in screens, screens wired to the backend, payments, real auth flow, payments, codes, acceptance emails, real photos, push. All of that is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
 - No Xcode on Emmett's Mac yet. Verify with `npx expo start --web`; ship iOS builds with Expo's cloud build (`eas build`).
 
 ## How to work with Emmett

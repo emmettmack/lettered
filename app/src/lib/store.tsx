@@ -27,6 +27,7 @@ type State = {
   read: Record<string, number>; // messages seen per thread
   hideFromSchool: boolean;
   paused: boolean;
+  noticed: boolean; // has seen the privacy notice
   vouchesLeft: number;
   home: GeoPlace;
   trips: Trip[]; // up to two upcoming windows
@@ -43,6 +44,7 @@ const initial: State = {
   read: {},
   hideFromSchool: false,
   paused: false,
+  noticed: false,
   vouchesLeft: 2,
   home: LA,
   trips: [],
