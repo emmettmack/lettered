@@ -2,13 +2,22 @@ import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 import { Torch } from '@/components/Torch';
 import { Button, Sans, Screen, TextLink } from '@/components/ui';
+import { live } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
 import { color, font } from '@/lib/theme';
 
 // The cover. Says almost nothing.
 export default function Cover() {
-  const { member, setDoor } = useStore();
+  const { member, setDoor, booted, stage, userId, hasProfile, door } = useStore();
+  if (!booted) return <Screen><View /></Screen>;
+  if (live && userId) {
+    if (member) return <Redirect href={hasProfile ? '/discover' : '/apply'} />;
+    if (stage === 'accepted') return <Redirect href="/accepted" />;
+    if (stage === 'received') return <Redirect href="/received" />;
+    return <Redirect href={door === 'roster' ? '/invite' : '/apply'} />;
+  }
   if (member) return <Redirect href="/discover" />;
+  const go = (d: 'apply' | 'roster', to: '/apply' | '/invite') => { setDoor(d); router.push(live ? '/signin' : to); };
 
   return (
     <Screen>
@@ -18,8 +27,8 @@ export default function Cover() {
         <Sans muted style={{ marginTop: 10, fontFamily: font.serif, fontSize: 21, lineHeight: 28, color: color.ash }}>A private room for athletes.</Sans>
       </View>
       <View style={{ gap: 4 }}>
-        <Button title="Apply" onPress={() => { setDoor('apply'); router.push('/apply'); }} />
-        <TextLink title="I was invited" onPress={() => { setDoor('roster'); router.push('/invite'); }} />
+        <Button title="Apply" onPress={() => go('apply', '/apply')} />
+        <TextLink title="I was invited" onPress={() => go('roster', '/invite')} />
       </View>
     </Screen>
   );

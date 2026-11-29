@@ -26,12 +26,13 @@ export default function EditTrip() {
   const others = trips.filter((t) => t.id !== existing?.id);
   const ready = !!place && !!range.start && !!range.end;
 
-  const save = () => {
+  const save = async () => {
     if (!place || !range.start || !range.end) return;
     const t = { id: existing?.id ?? `${Date.now()}`, place, start: range.start, end: range.end, reason };
     const problem = tripProblem(trips, t);
     if (problem) return setError(problem);
-    saveTrip(t);
+    const err = await saveTrip(t);
+    if (err) return setError(err);
     router.back();
   };
 

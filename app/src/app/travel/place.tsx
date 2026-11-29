@@ -6,14 +6,14 @@ import { useStore } from '@/lib/store';
 
 // Change where you're based.
 export default function HomePlace() {
-  const { home, set } = useStore();
+  const { home, setHome } = useStore();
   return (
     <Screen>
       <Back />
       <View style={{ paddingTop: 12, paddingBottom: 12 }}>
         <Serif style={{ fontSize: 34, lineHeight: 38 }}>Where are you based?</Serif>
       </View>
-      <PlacePicker start={home} current={home.name} cta="Base me in" onDone={(p) => { set({ home: p }); router.back(); }} />
+      <PlacePicker start={home} current={home.name} cta="Base me in" onDone={(p) => { setHome(p); router.back(); }} />
     </Screen>
   );
 }

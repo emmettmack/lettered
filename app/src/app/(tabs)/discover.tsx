@@ -1,3 +1,4 @@
+import * as ScreenCapture from 'expo-screen-capture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -6,30 +7,39 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NowPlaying } from '@/components/NowPlaying';
 import { Photo } from '@/components/Photo';
 import { Glass, Sans, Serif, tap } from '@/components/ui';
-import { people, type Mode } from '@/lib/data';
+import type { Mode } from '@/lib/data';
 import { fmtRange, today } from '@/lib/dates';
+import * as api from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 // A short, curated set each day. When it runs out, it's out until tomorrow.
 export default function Discover() {
   const i = useSafeAreaInsets();
-  const { mode, setMode, seen, decide, paused, home, trips, noticed, set } = useStore();
+  const { mode, setMode, seen, decide, paused, home, trips, noticed, set, people: ppl } = useStore();
   const t = today();
   const here = trips.find((x) => t >= x.start && t <= x.end);
   const upcoming = trips.find((x) => x.start > t);
   const where = here ? `${here.place.name.split(',')[0]} · until ${fmtRange(here.end, here.end)}` : home.name.split(',')[0];
   const soon = !here && upcoming ? `${upcoming.place.name.split(',')[0]} ${fmtRange(upcoming.start, upcoming.end)}` : null;
   const accent = mode === 'Date' ? color.torch : color.sky;
-  const deck = people.filter((p) => p.mode === mode && !seen[mode].includes(p.id));
+  const deck = ppl.filter((p) => p.mode === mode && !seen[mode].includes(p.id));
   const p = deck[0];
   const [ph, setPh] = useState(0);
+  const [strike, setStrike] = useState<number | null>(null);
+  // A screenshot is logged. The first is a warning, the second removes you.
+  useEffect(() => {
+    if (!live) return;
+    const sub = ScreenCapture.addScreenshotListener(() => { api.logScreenshot().then(setStrike).catch(() => {}); });
+    return () => sub.remove();
+  }, []);
   useEffect(() => setPh(0), [p?.id]);
 
-  const choose = (yes: boolean) => {
+  const choose = async (yes: boolean) => {
     if (!p) return;
     tap();
-    const matched = decide(p.id, yes);
+    const matched = await decide(p.id, yes);
     if (matched) router.push({ pathname: '/match/[id]', params: { id: p.id } });
   };
 
@@ -37,13 +47,13 @@ export default function Discover() {
     <View style={{ flex: 1, backgroundColor: color.night }}>
       {p ? (
         <>
-          <Photo key={`${p.id}-${ph}`} tones={p.tones[ph]} initial={p.name[0]} style={StyleSheet.absoluteFill} />
+          <Photo key={`${p.id}-${ph}`} uri={p.photos?.[ph]} tones={p.tones[ph] ?? p.tones[0]} initial={p.name[0]} style={StyleSheet.absoluteFill} />
           <LinearGradient colors={['rgba(12,12,11,0.55)', 'transparent']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 180 }} />
           <LinearGradient colors={['transparent', 'rgba(12,12,11,0.92)', color.night]} locations={[0, 0.55, 1]} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '62%' }} />
           {/* tap halves to move through photos */}
           <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
             <Pressable accessibilityLabel="Previous photo" style={{ flex: 1 }} onPress={() => setPh(Math.max(0, ph - 1))} />
-            <Pressable accessibilityLabel="Next photo" style={{ flex: 1 }} onPress={() => setPh(Math.min(p.tones.length - 1, ph + 1))} />
+            <Pressable accessibilityLabel="Next photo" style={{ flex: 1 }} onPress={() => setPh(Math.min((p.photos?.length || p.tones.length) - 1, ph + 1))} />
           </View>
         </>
       ) : null}
@@ -57,7 +67,7 @@ export default function Discover() {
         </Pressable>
         {p && (
           <View style={{ flexDirection: 'row', gap: 4, marginTop: 14 }} pointerEvents="none">
-            {p.tones.map((_, k) => <View key={k} style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: k === ph ? accent : 'rgba(241,238,231,0.25)' }} />)}
+            {(p.photos?.length ? p.photos : p.tones).map((_, k) => <View key={k} style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: k === ph ? accent : 'rgba(241,238,231,0.25)' }} />)}
           </View>
         )}
       </View>
@@ -87,6 +97,12 @@ export default function Discover() {
         </View>
       ) : (
         <Empty title="That’s everyone for today." body="New letters arrive at nine tomorrow morning." />
+      )}
+
+      {strike !== null && (
+        <Pressable onPress={() => setStrike(null)} style={{ position: 'absolute', top: i.top + 60, left: 24, right: 24, padding: 16, borderRadius: 16, backgroundColor: 'rgba(12,12,11,0.92)', borderWidth: 1, borderColor: color.night3 }}>
+          <Sans style={{ fontSize: 14 }}>{strike >= 2 ? 'That was logged. Your profile is paused.' : 'That was logged. A second screenshot removes you.'}</Sans>
+        </Pressable>
       )}
 
       {!noticed && !paused && (

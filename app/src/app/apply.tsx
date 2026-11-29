@@ -1,17 +1,37 @@
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Back, Button, Chip, Label, Sans, Screen, Serif, tap } from '@/components/ui';
+import * as api from '@/lib/api';
 import { sportCategories } from '@/lib/data';
 import { useStore } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 const STEPS = 3;
 const photoTones: [string, string][] = [['#3A2A22', '#0F0C0A'], ['#2A3440', '#0C0F12'], ['#40302A', '#120D0B'], ['#25352A', '#0B0F0C'], ['#33302B', '#0F0E0C'], ['#2B3B44', '#0B1013']];
 
+// MM/DD/YYYY to ISO. Null if it isn't a real date or the person is under 18.
+function isoBirth(t: string): string | null {
+  const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const [mo, d, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  const eighteen = new Date(); eighteen.setFullYear(eighteen.getFullYear() - 18);
+  if (dt > eighteen || y < 1940) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 export default function Apply() {
-  const { name, setName } = useStore();
+  const { name, setName, refresh, member } = useStore();
+  const [birth, setBirth] = useState('');
+  const [uris, setUris] = useState<(string | null)[]>(Array(6).fill(null));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [kinds, setKinds] = useState<string[]>([]);
   const [photos, setPhotos] = useState<boolean[]>(Array(6).fill(false));
@@ -20,11 +40,30 @@ export default function Apply() {
   const [vouch, setVouch] = useState('');
 
   const ready =
-    step === 1 ? name.trim().length > 1 && kinds.length > 0 :
-    step === 2 ? photos.filter(Boolean).length === 6 :
+    step === 1 ? name.trim().length > 1 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
+    step === 2 ? (live ? uris.filter(Boolean).length === 6 : photos.filter(Boolean).length === 6) :
     song.trim().length > 1 && answer.trim().length > 1;
 
-  const next = () => (step < STEPS ? setStep(step + 1) : router.replace('/received'));
+  const pick = async (i: number) => {
+    tap();
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [3, 4], quality: 0.7 });
+    if (!r.canceled) setUris((u) => u.map((x, j) => (j === i ? r.assets[0].uri : x)));
+  };
+
+  const submit = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await api.apply({ name, birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
+      for (let i = 0; i < 6; i++) await api.uploadPhoto(uris[i]!, i);
+      await refresh();
+      router.replace(member ? '/discover' : '/received');
+    } catch (e) {
+      setErr('Couldn’t submit that. Check your connection and try again.');
+    }
+    setBusy(false);
+  };
+
+  const next = () => (step < STEPS ? setStep(step + 1) : live ? submit() : router.replace('/received'));
 
   return (
     <Screen>
@@ -42,6 +81,12 @@ export default function Apply() {
               <Serif>Who are you.</Serif>
               <Label style={{ marginTop: 40 }}>First name</Label>
               <Field value={name} onChangeText={setName} placeholder="Your name" />
+              {live && (
+                <>
+                  <Label style={{ marginTop: 36 }}>Birthday</Label>
+                  <Field value={birth} onChangeText={setBirth} placeholder="MM/DD/YYYY" />
+                </>
+              )}
               <Label style={{ marginTop: 36 }}>What you do</Label>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
                 {sportCategories.map((k) => (
@@ -61,10 +106,10 @@ export default function Apply() {
                     key={i}
                     accessibilityRole="button"
                     accessibilityLabel={on ? `Photo ${i + 1} added` : `Add photo ${i + 1}`}
-                    onPress={() => { tap(); setPhotos(photos.map((p, j) => (j === i ? !p : p))); }}
+                    onPress={() => (live ? pick(i) : (tap(), setPhotos(photos.map((p, j) => (j === i ? !p : p)))))}
                     style={{ width: '31.6%', aspectRatio: 3 / 4, borderRadius: 12, overflow: 'hidden', backgroundColor: color.night2, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    {on ? <LinearGradient colors={photoTones[i]} style={{ position: 'absolute', inset: 0 }} /> : <Text style={{ color: color.smoke, fontSize: 26, fontFamily: font.serif }}>+</Text>}
+                    {live && uris[i] ? <Image source={{ uri: uris[i]! }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" /> : on ? <LinearGradient colors={photoTones[i]} style={{ position: 'absolute', inset: 0 }} /> : <Text style={{ color: color.smoke, fontSize: 26, fontFamily: font.serif }}>+</Text>}
                   </Pressable>
                 ))}
               </View>
@@ -84,7 +129,8 @@ export default function Apply() {
           )}
         </ScrollView>
 
-        <Button title={step < STEPS ? 'Continue' : 'Submit'} disabled={!ready} onPress={next} />
+        {err && <Sans style={{ fontSize: 14, color: color.torch, marginBottom: 10 }}>{err}</Sans>}
+        <Button title={step < STEPS ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
       </KeyboardAvoidingView>
     </Screen>
   );

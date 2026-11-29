@@ -47,7 +47,8 @@ An interest survey promised early-access signups (email/phone) their first month
 - `docs/product.md`, `docs/brand.md`: accurate. Brand colors, fonts and approved copy are binding. `docs/palette.html` is superseded by brand.md.
 - `supabase/`: schema, access rules, acceptance-email function. Supabase is the backend. The app calls it through `app/src/lib/api.ts` once `app/.env` has a project URL and key; without them it runs on mock data. See `supabase/README.md`.
 - `replica/`: recon of Raya (what makes it feel exclusive). Reference only.
-- Not built yet: sign-in screens, screens wired to the backend, payments, real auth flow, payments, codes, acceptance emails, real photos, push. All of that is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
+- The app is wired to Supabase (email-code sign-in, apply with photos, codes, deck, matches, chat, travel, block/report, account deletion). Live test needs Resend SMTP first.
+- Not built yet: payments, phone sign-in, push, the acceptance-email function deploy. Without `app/.env` everything is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts` (the public demo).
 - No Xcode on Emmett's Mac yet. Verify with `npx expo start --web`; ship iOS builds with Expo's cloud build (`eas build`).
 
 ## How to work with Emmett

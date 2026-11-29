@@ -2,16 +2,25 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { Back, Button, Label, Sans, Screen, Serif } from '@/components/ui';
+import * as api from '@/lib/api';
 import { useStore } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 // Personal codes from Emmett. A code stands in for the card.
 export default function Code() {
-  const { becomeMember } = useStore();
+  const { becomeMember, refresh } = useStore();
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
 
-  const redeem = () => {
+  const redeem = async () => {
+    if (live) {
+      const ok = await api.redeemCode(code).catch(() => false);
+      if (!ok) return setWrong(true);
+      await refresh();
+      if (router.canDismiss()) router.dismissAll();
+      return router.replace('/');
+    }
     // Demo rule: any code of six or more characters works. Real codes are checked server-side.
     if (code.trim().length < 6) return setWrong(true);
     becomeMember();

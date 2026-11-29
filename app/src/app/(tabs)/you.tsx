@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Photo } from '@/components/Photo';
 import { Band, Label, Sans, Serif, tap } from '@/components/ui';
 import { fmtRange } from '@/lib/dates';
 import { useStore } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 export default function You() {
   const i = useSafeAreaInsets();
-  const { name, door, hideFromSchool, paused, vouchesLeft, home, trips, set, reset } = useStore();
+  const { name, door, hideFromSchool, paused, vouchesLeft, home, trips, set, reset, signOut, deleteAccount } = useStore();
+  const [confirm, setConfirm] = useState(false);
   const next = trips[0];
 
   return (
@@ -50,9 +53,20 @@ export default function You() {
         <Band width={40} height={4} />
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => { tap(); reset(); router.replace('/'); }} style={{ marginTop: 48, alignSelf: 'center', padding: 12 }}>
-        <Text style={{ fontFamily: font.sans, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: color.smoke }}>Demo · start over</Text>
-      </Pressable>
+      {live ? (
+        <View style={{ marginTop: 48, alignItems: 'center', gap: 6 }}>
+          <Pressable accessibilityRole="button" onPress={async () => { tap(); await signOut(); router.replace('/'); }} style={{ padding: 12 }}>
+            <Text style={{ fontFamily: font.sansMedium, fontSize: 15, color: color.bone }}>Sign out</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={async () => { tap(); if (!confirm) return setConfirm(true); await deleteAccount(); router.replace('/'); }} style={{ padding: 12 }}>
+            <Text style={{ fontFamily: font.sans, fontSize: 13, color: confirm ? color.torch : color.smoke }}>{confirm ? 'Tap again. This deletes everything, permanently.' : 'Delete my account'}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" onPress={() => { tap(); reset(); router.replace('/'); }} style={{ marginTop: 48, alignSelf: 'center', padding: 12 }}>
+          <Text style={{ fontFamily: font.sans, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: color.smoke }}>Demo · start over</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }

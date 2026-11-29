@@ -3,11 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Photo } from '@/components/Photo';
 import { Button, Sans, Screen, Serif, TextLink } from '@/components/ui';
-import { people } from '@/lib/data';
+import { useStore } from '@/lib/store';
 import { color } from '@/lib/theme';
 
 export default function Match() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { people } = useStore();
   const p = people.find((x) => x.id === id);
   if (!p) return null;
   const date = p.mode === 'Date';
@@ -15,7 +16,7 @@ export default function Match() {
 
   return (
     <Screen pad={false}>
-      <Photo tones={p.tones[0]} initial={p.name[0]} style={[StyleSheet.absoluteFill, { opacity: 0.45 }]} />
+      <Photo uri={p.photos?.[0]} tones={p.tones[0]} initial={p.name[0]} style={[StyleSheet.absoluteFill, { opacity: 0.45 }]} />
       <LinearGradient colors={[glow, 'transparent']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '55%' }} />
       <LinearGradient colors={['transparent', color.night]} locations={[0.2, 0.7]} style={StyleSheet.absoluteFill} />
       <View style={{ flex: 1 }} />

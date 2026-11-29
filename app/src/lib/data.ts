@@ -12,6 +12,7 @@ export type Person = {
   mode: Mode;
   likesYou: boolean; // demo: a "yes" from you makes a match
   tones: [string, string][]; // placeholder photo gradients until real photos exist
+  photos?: string[]; // real photo URLs once the backend is on
 };
 
 export const people: Person[] = [
@@ -31,7 +32,7 @@ export const people: Person[] = [
     tones: [['#3A332C', '#100E0C'], ['#2C2A28', '#0D0C0B'], ['#35302A', '#0F0D0B']] },
 ];
 
-export type Message = { from: 'me' | 'them'; text: string };
+export type Message = { id?: string; from: 'me' | 'them'; text: string };
 
 export const openers: Record<string, string> = {
   ava: 'You run the 400 too? Respect.',

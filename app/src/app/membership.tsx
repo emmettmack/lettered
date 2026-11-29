@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { tap } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 // Stand-in for the App Store subscription sheet. Wired to real in-app purchase later.
@@ -32,10 +33,14 @@ export default function Membership() {
       <Line k="Price" v="$7.99 per month" />
       <Line k="Renews" v="Monthly until cancelled" />
       <View style={{ flex: 1 }} />
+      {live ? (
+        <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.ash, textAlign: 'center', marginBottom: 8 }}>Membership opens at launch. Have a code? Use it from the last screen.</Text>
+      ) : (
       <Pressable accessibilityRole="button" disabled={busy} onPress={confirm} style={({ pressed }) => ({ height: 54, borderRadius: 16, backgroundColor: color.bone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}>
         {busy ? <ActivityIndicator color={color.night} /> : <Text style={{ fontFamily: font.sansSemi, fontSize: 16, color: color.night }}>Subscribe</Text>}
       </Pressable>
-      <Text style={{ fontFamily: font.sans, fontSize: 12, color: color.smoke, textAlign: 'center', marginTop: 12 }}>Demo. No charge is made.</Text>
+      )}
+      {!live && <Text style={{ fontFamily: font.sans, fontSize: 12, color: color.smoke, textAlign: 'center', marginTop: 12 }}>Demo. No charge is made.</Text>}
     </View>
   );
 }
