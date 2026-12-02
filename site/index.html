@@ -63,15 +63,13 @@ footer a{color:var(--ash);text-decoration:none}footer a:hover{color:var(--bone)}
 <body>
 <header>
   <a class="mark" href="/">lettered</a>
-  <a class="signin" id="signin" href="/app/signin">Sign in</a>
 </header>
 <main>
   <img class="torch" src="/torch.svg" alt="" width="150" height="150">
   <h1>A private room for athletes.</h1>
   <p class="sub">By application or invitation. Nothing here is public.</p>
   <div class="cta">
-    <a class="btn" id="apply" href="/app/signin">Apply</a>
-    <a class="quiet" id="invited" href="/app/signin">I was invited</a>
+    <a class="btn" href="/app/">Open lettered</a>
   </div>
   <div class="facts">
     <div><b>For athletes</b><span>Olympians, pros and college athletes.</span></div>
@@ -91,36 +89,5 @@ footer a{color:var(--ash);text-decoration:none}footer a:hover{color:var(--bone)}
   <button class="go" type="submit">Open</button>
   <button class="cancel" id="dcancel" type="button">Cancel</button>
 </form></div>
-<script>
-// A returning member (a real saved session with a refresh token) sees "Open lettered". Anyone else sees Apply / I was invited.
-try{
-  var member=Object.keys(localStorage).some(function(k){
-    if(!/^sb-.+-auth-token$/.test(k))return false;
-    try{var v=JSON.parse(localStorage.getItem(k));return !!(v&&v.refresh_token&&v.user);}catch(e){return false;}
-  });
-  if(member){
-    var a=document.getElementById('apply');a.textContent='Open lettered';a.href='/app/';
-    document.getElementById('invited').style.display='none';
-    document.getElementById('signin').style.display='none';
-  }
-}catch(e){}
-// Developer Demo: a soft lock, not security. Same password and unlock key as the demo build (app/src/lib/demoGate.ts).
-(function(){
-  var scrim=document.getElementById('scrim'),pw=document.getElementById('dpw'),err=document.getElementById('derr');
-  function close(){scrim.classList.remove('on');pw.value='';err.textContent='';pw.classList.remove('bad');}
-  document.getElementById('dev').onclick=function(){scrim.classList.add('on');pw.focus();};
-  document.getElementById('dcancel').onclick=close;
-  scrim.addEventListener('mousedown',function(e){if(e.target===scrim)close();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-  pw.addEventListener('input',function(){err.textContent='';pw.classList.remove('bad');});
-  document.getElementById('dform').onsubmit=function(e){
-    e.preventDefault();
-    if(pw.value.replace(/\s+/g,'').toLowerCase()==='lettered'){
-      try{localStorage.setItem('lettered-demo','1');}catch(x){}
-      location.href='/demo/';
-    }else{err.textContent='Wrong password.';pw.classList.add('bad');}
-  };
-})();
-</script>
 </body>
 </html>

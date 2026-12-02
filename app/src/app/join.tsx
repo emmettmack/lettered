@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { MIN_PHOTOS, PhotoGrid } from '@/components/PhotoGrid';
@@ -33,7 +33,7 @@ const igOk = (t: string) => { const h = t.replace(/^@/, ''); return !h || /^[a-z
 
 // Route is /join, not /apply: expo-router's baseUrl (/app) strips the prefix of any path that starts with it, so /apply became /app/ly.
 export default function Apply() {
-  const { setName, refresh, member } = useStore();
+  const { setName, refresh, member, booted, userId } = useStore();
   // Starts empty on purpose: the form never fills in someone else's (or an old test) name.
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -98,6 +98,8 @@ export default function Apply() {
     if (step < STEPS) return setStep(step + 1);
     return live ? submit() : router.replace('/received');
   };
+
+  if (live && booted && !userId) return <Redirect href="/" />; // the application needs a login
 
   return (
     <Screen>

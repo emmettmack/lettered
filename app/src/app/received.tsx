@@ -2,14 +2,14 @@ import { closed } from '@/lib/door';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Screen, Serif } from '@/components/ui';
+import { Screen, Serif, TextLink } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 // After applying: one word. No place in line, no timeline.
 export default function Received() {
-  const { refresh, stage } = useStore();
+  const { refresh, stage, signOut } = useStore();
   // Live: look again now and every half minute. Acceptance arrives as a surprise.
   useEffect(() => {
     if (!live) return;
@@ -23,6 +23,7 @@ export default function Received() {
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <Serif style={{ fontSize: 56, lineHeight: 60 }}>Received.</Serif>
       </View>
+      {live && <TextLink title="Log out" onPress={async () => { await signOut(); router.replace('/'); }} />}
       {/* Demo only: stands in for the acceptance email arriving. */}
       {!live && (
       <Pressable accessibilityRole="button" onPress={() => router.push('/letter')} style={{ alignSelf: 'center', paddingVertical: 14 }}>

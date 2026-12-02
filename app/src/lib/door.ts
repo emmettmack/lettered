@@ -8,4 +8,4 @@ import { live } from '@/lib/supabase';
 export const closed = live && !membersOpen;
 
 // The only screens a signed-in person can reach while the door is closed.
-export const OPEN_SEGMENTS = new Set<string | undefined>([undefined, 'signin', 'join', 'received']);
+export const OPEN_SEGMENTS = new Set<string | undefined>([undefined, 'signin', 'status', 'join', 'received']);

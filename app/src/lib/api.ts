@@ -16,7 +16,8 @@ const m = (x: Mode) => x.toLowerCase() as 'date' | 'friends';
 
 // ----- door -----
 // Email sign-in with a emailed code. Phone can replace this once an SMS provider is set up.
-export const sendCode = (email: string) => db().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+// Sign up creates the account. Log in only works for an account that already exists.
+export const sendCode = (email: string, create = true) => db().auth.signInWithOtp({ email, options: { shouldCreateUser: create } });
 export const verifyCode = (email: string, token: string) => db().auth.verifyOtp({ email, token, type: 'email' });
 export const signOut = () => db().auth.signOut();
 /** Sends Apple's signed proof of a purchase to our server. The server checks the signature and records it. */

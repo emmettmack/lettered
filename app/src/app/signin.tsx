@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { Back, Button, Label, Sans, Screen, Serif, TextLink } from '@/components/ui';
@@ -10,6 +10,8 @@ import { color, font } from '@/lib/theme';
 // Email, then an emailed code (Supabase sends 8 digits). No passwords.
 export default function SignIn() {
   const { refresh } = useStore();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const signup = mode !== 'login';
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -20,9 +22,9 @@ export default function SignIn() {
 
   const send = async () => {
     setBusy(true); setErr(null);
-    const { error } = await api.sendCode(email.trim().toLowerCase());
+    const { error } = await api.sendCode(email.trim().toLowerCase(), signup);
     setBusy(false);
-    if (error) return setErr('Couldn’t send that. Check the address and try again.');
+    if (error) return setErr(signup ? 'Couldn’t send that. Check the address and try again.' : 'We couldn’t find an account for that address. Check it, or sign up.');
     setSent(true);
   };
 
@@ -32,7 +34,7 @@ export default function SignIn() {
     if (error) { setBusy(false); return setErr('That didn’t work.'); }
     await refresh();
     setBusy(false);
-    router.replace('/');
+    router.replace('/status');
   };
 
   const verify = async () => {
@@ -41,7 +43,7 @@ export default function SignIn() {
     if (error) { setBusy(false); return setErr('That code didn’t work.'); }
     await refresh();
     setBusy(false);
-    router.replace('/');
+    router.replace('/status');
   };
 
   return (
