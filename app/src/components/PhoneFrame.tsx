@@ -20,6 +20,21 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
 
+  // The live app (/app/) is where people sign up and set up, so on a computer it is a plain page, not a fake phone.
+  // The phone mockup stays for the demo build (/demo/).
+  if (live) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center' }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: 480, backgroundColor: color.night, overflow: 'hidden', boxShadow: '0 0 0 1px #1B1B19' }}>
+          <SafeAreaInsetsContext.Provider value={{ top: 24, bottom: 24, left: 0, right: 0 }}>
+            {children}
+          </SafeAreaInsetsContext.Provider>
+        </View>
+        <DeveloperDemoButton />
+      </View>
+    );
+  }
+
   const outerH = H + BEZEL * 2;
   const scale = Math.min(1, (height - 32) / outerH);
 
@@ -46,7 +61,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
           <View pointerEvents="none" style={{ position: 'absolute', bottom: 8, alignSelf: 'center', width: 134, height: 5, borderRadius: 3, backgroundColor: 'rgba(241,238,231,0.55)' }} />
         </View>
       </View>
-      {Platform.OS === 'web' && (live ? <DeveloperDemoButton /> : <ExitDemo style={{ position: 'absolute', right: 20, bottom: 14 }} />)}
+      {Platform.OS === 'web' && <ExitDemo style={{ position: 'absolute', right: 20, bottom: 14 }} />}
     </View>
   );
 }
