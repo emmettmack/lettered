@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-export async function makeDb() {
+export async function makeDb({ open = true } = {}) {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../migrations/');
   const db = new PGlite({ extensions: { btree_gist, pgcrypto } });
   await db.exec(`
@@ -20,5 +20,6 @@ create function storage.foldername(n text) returns text[] language sql as $$ sel
 create publication supabase_realtime;`);
   for (const f of fs.readdirSync(dir).sort()) await db.exec(fs.readFileSync(dir + f, 'utf8'));
 
+  if (open) await db.exec(`update accountant_settings set value = 'true' where key = 'members_open'`);
   return db;
 }

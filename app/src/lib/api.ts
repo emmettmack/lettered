@@ -1,3 +1,4 @@
+import { closed } from '@/lib/door';
 import { supabase } from '@/lib/supabase';
 import type { Mode } from '@/lib/data';
 
@@ -52,7 +53,7 @@ export async function uploadPhoto(uri: string, slot: number) {
 
 /** 'none' | 'received' | 'accepted'. A rejection reads as 'received', forever. */
 export const applicationState = async () => must(await db().rpc('my_application_state')) as 'none' | 'received' | 'accepted';
-export const redeemCode = async (code: string) => must(await db().rpc('redeem_code', { input: code })) as boolean;
+export const redeemCode = async (code: string) => closed ? false : must(await db().rpc('redeem_code', { input: code })) as boolean;
 
 // ----- membership -----
 export async function isMember() {

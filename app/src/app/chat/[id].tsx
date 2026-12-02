@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Photo } from '@/components/Photo';
@@ -9,6 +10,7 @@ import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 export default function Chat() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { id } = useLocalSearchParams<{ id: string }>();
   const { people, threads, send, markRead, loadThread, userId } = useStore();
   const [menu, setMenu] = useState(false);

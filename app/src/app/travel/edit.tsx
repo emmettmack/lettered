@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PlacePicker } from '@/components/PlacePicker';
@@ -13,6 +14,7 @@ const reasons = ['Competition', 'Training', 'Visiting', 'Other'] as const;
 
 // Add or edit one window: where, when, why.
 export default function EditTrip() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { trips, saveTrip } = useStore();
   const existing = trips.find((t) => t.id === id);

@@ -3,12 +3,13 @@ import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass, tap } from '@/components/ui';
+import { closed } from '@/lib/door';
 import { useStore } from '@/lib/store';
 import { color, font } from '@/lib/theme';
 
 export default function TabsLayout() {
   const { member } = useStore();
-  if (!member) return <Redirect href="/" />;
+  if (closed || !member) return <Redirect href="/" />;
 
   return (
     <Tabs tabBar={(p) => <GlassTabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.night } }}>

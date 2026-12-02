@@ -1,7 +1,7 @@
+import { closed } from '@/lib/door';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
-import { membersOpen } from '@/lib/flags';
 import { Back, Button, Label, Sans, Screen, Serif } from '@/components/ui';
 import * as api from '@/lib/api';
 import { useStore } from '@/lib/store';
@@ -10,12 +10,11 @@ import { color, font } from '@/lib/theme';
 
 // The Roster door: Olympians, pros, top D1.
 export default function Invite() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { refresh } = useStore();
-  // Codes stay in the build but are closed until acceptance exists.
-  const closed = live && !membersOpen;
+  // Codes stay in the build but are closed until acceptance exists (see lib/door.ts).
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
-  if (closed) return <Redirect href="/join" />;
   const go = async () => {
     if (!live) return router.replace('/accepted');
     const ok = await api.redeemCode(code).catch(() => false);

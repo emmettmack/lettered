@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { Band, Button, Sans, Screen, Serif, TextLink } from '@/components/ui';
 import { LegalLinks } from '@/components/LegalLinks';
@@ -8,6 +9,7 @@ import { color, font } from '@/lib/theme';
 
 // Acceptance, then the paywall. Nothing inside is visible until membership starts.
 export default function Accepted() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { door, name } = useStore();
   const roster = door === 'roster';
 

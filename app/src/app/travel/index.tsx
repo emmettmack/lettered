@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Back, Label, Sans, Screen, Serif, tap } from '@/components/ui';
 import { fmtRange, relative } from '@/lib/dates';
@@ -7,6 +8,7 @@ import { color, font } from '@/lib/theme';
 
 // Where you'll be. Home plus up to two upcoming windows.
 export default function Travel() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { home, trips, removeTrip } = useStore();
   const slots = Array.from({ length: MAX_TRIPS }, (_, i) => trips[i] ?? null);
 

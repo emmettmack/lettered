@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { Band, Back, Screen, tap } from '@/components/ui';
@@ -6,6 +7,7 @@ import { color, font } from '@/lib/theme';
 
 // The acceptance email. It arrives sealed. You break the seal, then it reads.
 export default function Letter() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const [open, setOpen] = useState(false);
   const seal = useRef(new Animated.Value(1)).current;
   const body = useRef(new Animated.Value(0)).current;

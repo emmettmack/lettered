@@ -1,5 +1,6 @@
+import { closed } from '@/lib/door';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Photo } from '@/components/Photo';
 import { Button, Sans, Screen, Serif, TextLink } from '@/components/ui';
@@ -7,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { color } from '@/lib/theme';
 
 export default function Match() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { id } = useLocalSearchParams<{ id: string }>();
   const { people } = useStore();
   const p = people.find((x) => x.id === id);

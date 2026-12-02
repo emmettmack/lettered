@@ -1,3 +1,4 @@
+import { closed } from '@/lib/door';
 import { membersOpen } from '@/lib/flags';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as api from './api';
@@ -150,7 +151,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!uid) return setS((p) => ({ ...p, booted: true, userId: null, stage: 'out', member: false }));
     try {
       const member = membersOpen && (await api.isMember());
-      const state = member ? 'member' : await api.applicationState();
+      const applied = member ? 'member' : await api.applicationState();
+      // Door closed: accepted is not a place. Everyone who applied ends at Received.
+      const state = closed && applied === 'accepted' ? 'received' : applied;
       // Load the member's data first, so the cover never routes on a half-loaded profile.
       if (member) await loadMember(uid);
       setS((p) => ({ ...p, booted: true, userId: uid, stage: state === 'none' ? 'none' : state, member }));

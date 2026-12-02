@@ -1,3 +1,4 @@
+import { closed } from '@/lib/door';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -16,7 +17,7 @@ export default function Received() {
     const t = setInterval(refresh, 30000);
     return () => clearInterval(t);
   }, [refresh]);
-  useEffect(() => { if (live && stage === 'accepted') router.replace('/letter'); }, [stage]);
+  useEffect(() => { if (live && !closed && stage === 'accepted') router.replace('/letter'); }, [stage]);
   return (
     <Screen>
       <View style={{ flex: 1, justifyContent: 'center' }}>

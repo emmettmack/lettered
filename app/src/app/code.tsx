@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { Back, Button, Label, Sans, Screen, Serif } from '@/components/ui';
@@ -9,6 +10,7 @@ import { color, font } from '@/lib/theme';
 
 // Personal codes from Emmett. A code stands in for the card.
 export default function Code() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { becomeMember, refresh } = useStore();
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);

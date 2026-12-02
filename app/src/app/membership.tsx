@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { LegalLinks } from '@/components/LegalLinks';
@@ -12,6 +13,7 @@ import { color, font } from '@/lib/theme';
 
 // Stand-in for the App Store subscription sheet. Wired to real in-app purchase later.
 export default function Membership() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { becomeMember, refresh, userId } = useStore();
   const [busy, setBusy] = useState(false);
   const [price, setPrice] = useState<string | null>(null);

@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { View } from 'react-native';
 import { PlacePicker } from '@/components/PlacePicker';
 import { Back, Screen, Serif } from '@/components/ui';
@@ -6,6 +7,7 @@ import { useStore } from '@/lib/store';
 
 // Change where you're based.
 export default function HomePlace() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { home, setHome } = useStore();
   return (
     <Screen>

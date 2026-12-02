@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { closed } from '@/lib/door';
+import { router, Redirect } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { Band, Button, Sans, Screen, Serif } from '@/components/ui';
 import { markRulesSeen } from '@/lib/onboarding';
@@ -15,6 +16,7 @@ const RULES = [
 
 // Shown once, right after the letter.
 export default function Rules() {
+  if (closed) return <Redirect href="/" />; // the door is shut: only sign-in, the application and Received are reachable
   const { userId } = useStore();
   const agree = async () => { if (userId) await markRulesSeen(userId); router.replace('/nominate'); };
   return (
