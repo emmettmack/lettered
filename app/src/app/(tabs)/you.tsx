@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LegalLinks } from '@/components/LegalLinks';
 import { Photo } from '@/components/Photo';
 import { Band, Label, Sans, Serif, tap } from '@/components/ui';
 import { fmtRange } from '@/lib/dates';
 import { useStore } from '@/lib/store';
+import { SITE } from '@/lib/flags';
 import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
@@ -14,6 +15,10 @@ export default function You() {
   const i = useSafeAreaInsets();
   const { name, door, hideFromSchool, paused, vouchesLeft, home, trips, set, reset, signOut, deleteAccount } = useStore();
   const [confirm, setConfirm] = useState(false);
+  // A private way back to the public demo of the application, for Emmett. Not security, just a door that isn't on show.
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoPw, setDemoPw] = useState('');
+  const [demoWrong, setDemoWrong] = useState(false);
   const next = trips[0];
 
   return (
@@ -58,6 +63,24 @@ export default function You() {
       <View style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: color.night3, gap: 14 }}>
         <LegalLinks align="flex-start" />
         <Sans muted style={{ fontSize: 14 }}>hello@letteredclub.com</Sans>
+        {live && (demoOpen ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TextInput
+              value={demoPw}
+              onChangeText={(t) => { setDemoPw(t); setDemoWrong(false); }}
+              onSubmitEditing={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE)) : setDemoWrong(true))}
+              secureTextEntry autoCapitalize="none" autoCorrect={false} autoFocus placeholder="Password" placeholderTextColor={color.smoke}
+              style={{ flex: 1, fontFamily: font.sans, fontSize: 15, color: color.bone, borderBottomWidth: 1, borderBottomColor: demoWrong ? color.torch : color.night3, paddingVertical: 6 }}
+            />
+            <Pressable accessibilityRole="button" onPress={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE)) : setDemoWrong(true))}>
+              <Text style={{ fontFamily: font.sansMedium, fontSize: 14, color: color.bone }}>Open</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => { tap(); setDemoOpen(true); }} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+            <Text style={{ fontFamily: font.sans, fontSize: 13, color: color.smoke }}>Application demo</Text>
+          </Pressable>
+        ))}
       </View>
 
       {live ? (
