@@ -222,6 +222,21 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .tog[aria-checked="true"]{background:var(--bone)}
 .tog[aria-checked="true"]::after{transform:translateX(20px);background:var(--night)}
 
+/* public vs developer demo */
+body.public .index{display:none}
+.devbtn{position:fixed;right:14px;bottom:10px;z-index:30;font-size:11px;letter-spacing:.04em;color:var(--smoke);padding:6px 8px;border-radius:6px;transition:color .2s}
+.devbtn:hover{color:var(--ash)}
+.devmodal{position:fixed;inset:0;z-index:40;background:rgba(5,5,5,.72);display:grid;place-items:center;padding:20px;animation:in .2s}
+.devmodal[hidden]{display:none}
+.devbox{width:min(340px,100%);background:var(--night-2);border-radius:24px;padding:28px 26px 22px;box-shadow:inset 0 0 0 1px var(--night-3)}
+.devbox h2{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.02em;line-height:1.1}
+.devbox p{font-size:14px;color:var(--ash);margin-top:8px;line-height:1.5}
+.devbox .field{margin-top:18px}
+.devbox .err{font-size:13px;color:var(--ash);min-height:20px;margin-top:8px}
+.devbox .cta{height:50px;margin-top:6px}
+.devbox .textlink{padding:12px 0 0;font-size:14px}
+.photos input{display:none}
+
 .toast{position:absolute;left:50%;bottom:120px;transform:translate(-50%,8px);background:var(--bone);color:var(--night);font-size:14px;font-weight:500;padding:10px 16px;border-radius:20px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;z-index:20}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -236,13 +251,34 @@ button{cursor:pointer;background:none;border:0;text-align:left}
   </aside>
   <div class="phone"><div class="screen" id="app"></div></div>
 </div>
+<button class="devbtn" id="devbtn" type="button">Developer Demo</button>
+<div class="devmodal" id="devmodal" hidden role="dialog" aria-modal="true" aria-labelledby="devh">
+  <form class="devbox" id="devform">
+    <h2 id="devh">Developer demo.</h2>
+    <p>For the team. Every screen, no gate.</p>
+    <div class="field"><label for="devpw">Password</label><input id="devpw" type="password" autocomplete="off" spellcheck="false"></div>
+    <div class="err" id="deverr" role="status"></div>
+    <button class="cta">Enter</button>
+    <button class="textlink" type="button" id="devcancel">Cancel</button>
+  </form>
+</div>
 
 <script>
-const S={screen:'site',door:null,step:1,kinds:['Surf'],added:0,mode:'Date',idx:0,ph:0,sheet:false,code:'',
+/* Public visitors start at sign-up and can't get past the gate.
+   The Developer Demo (bottom right) unlocks every screen for the team. */
+const DEV_KEY='lettered.dev',DEV_HASH=2637555998;
+let DEV=false;try{DEV=localStorage.getItem(DEV_KEY)==='1'}catch(e){}
+const hash=s=>{let x=5381;for(const c of s)x=((x<<5)+x+c.charCodeAt(0))|0;return x>>>0};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const fresh=()=>({screen:DEV?'site':'door',door:null,step:1,kinds:DEV?['Surf']:[],added:0,photos:[],mode:'Date',idx:0,ph:0,sheet:false,
+  f:DEV?{nm:'Emmett',ic:'RST-0412-USC'}:{},
   chatWith:'Ava',tog:{school:true,pause:false},
   msgs:{Ava:[['them','You’re the sprinter from USC? I’ve seen you on the warm-up track.'],['me','Guilty. You were at the UCLA meet?'],['them','Front row. Drinks Thursday?']],
         Kai:[['them','Dawn patrol at Rincon this weekend if the swell holds.']],
-        Jordan:[['me','Tokyo or Paris, which pool was faster?'],['them','Paris. Don’t tell Tokyo.']]}};
+        Jordan:[['me','Tokyo or Paris, which pool was faster?'],['them','Paris. Don’t tell Tokyo.']]}});
+let S=fresh();
+const fv=id=>esc(S.f[id]);
+const name=()=>(S.f.nm||'').trim()||'Member';
 
 const P=[
  {n:'Ava',age:23,what:'Soccer, UCLA',note:'Team captain, 2020–24',song:'“Kiss Me More” by Doja Cat',type:'pitch',m:'Date'},
@@ -316,7 +352,7 @@ invite:()=>`<section class="view">${stat()}
   <div class="scroll pad">
     <h2 class="h">You don’t need to apply.</h2>
     <p class="lead">Roster invitations go to Olympians, pros and select college athletes. Enter the code from your invitation and we’ll confirm your roster.</p>
-    <div class="field"><label for="ic">Invitation code</label><input id="ic" value="RST-0412-USC" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="ic">Invitation code</label><input id="ic" value="${fv('ic')}" placeholder="From your invitation" autocomplete="off" spellcheck="false"></div>
   </div>
   <div class="foot"><button class="cta" data-act="rosterok">Confirm my roster</button></div>
 </section>`,
@@ -326,16 +362,16 @@ apply:()=>{
   if(st===1) b=`<h2 class="h">Tell us who you are.</h2>
     <p class="lead">Athletes, surfers, skaters, coaches. If you live it, apply.</p>
     <div class="field"><label>What describes you? Pick all that fit.</label><div class="kinds" role="group">${['College athlete','Pro athlete','Surf','Skate','Fitness','Coach','Other'].map(k=>`<button data-kind="${k}" aria-pressed="${S.kinds.includes(k)}">${k}</button>`).join('')}</div></div>
-    <div class="field"><label for="nm">First name</label><input id="nm" value="Emmett" autocomplete="off"></div>
-    <div class="field"><label for="ig">Instagram</label><input id="ig" placeholder="@handle" autocomplete="off"></div>`;
+    <div class="field"><label for="nm">First name</label><input id="nm" value="${fv('nm')}" autocomplete="given-name"></div>
+    <div class="field"><label for="ig">Instagram</label><input id="ig" value="${fv('ig')}" placeholder="@handle" autocomplete="off"></div>`;
   if(st===2) b=`<h2 class="h">Six photos. Make them count.</h2>
     <p class="lead">The committee sees these first. No group shots, no filters.</p>
-    <div class="photos">${[0,1,2,3,4,5].map(i=>`<button data-act="addphoto" aria-label="Add photo ${i+1}">${i<S.added?`<img src="${F[P[(i+1)%P.length].n][i%3]}" alt="">`:'+'}</button>`).join('')}</div>
-    <div class="field"><label for="sg">The song that plays on your profile</label><input id="sg" placeholder="Song and artist" autocomplete="off"></div>`;
+    <div class="photos">${[0,1,2,3,4,5].map(i=>{const src=S.photos[i]||(i<S.added?F[P[(i+1)%P.length].n][i%3]:'');return `<button data-act="addphoto" aria-label="Add photo ${i+1}">${src?`<img src="${src}" alt="">`:'+'}</button>`}).join('')}<input type="file" id="pf" accept="image/*" multiple></div>
+    <div class="field"><label for="sg">The song that plays on your profile</label><input id="sg" value="${fv('sg')}" placeholder="Song and artist" autocomplete="off"></div>`;
   if(st===3) b=`<h2 class="h">Who knows you here?</h2>
     <p class="lead">A member who vouches for you helps. It doesn’t guarantee anything.</p>
-    <div class="field"><label for="vc">Member who can vouch for you</label><input id="vc" placeholder="Optional" autocomplete="off"></div>
-    <div class="field"><label for="why">What would you add to the room?</label><textarea id="why" placeholder="Keep it short."></textarea></div>`;
+    <div class="field"><label for="vc">Member who can vouch for you</label><input id="vc" value="${fv('vc')}" placeholder="Optional" autocomplete="off"></div>
+    <div class="field"><label for="why">What would you add to the room?</label><textarea id="why" placeholder="Keep it short.">${fv('why')}</textarea></div>`;
   return `<section class="view">${stat()}
   <div class="top">${back(st===1?'door':'apply-back')}<div class="progress" aria-label="Step ${st} of 3">${[1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div></div>
   <div class="scroll pad">${b}<div style="height:20px"></div></div>
@@ -355,7 +391,7 @@ mail:()=>`<section class="view mail">${stat(false)}
   <div class="from"><span class="av">l</span><span><b>Lettered</b><span>to me</span></span></div>
   <h2>Lettered</h2>
   <div class="letter">
-    <span>Emmett,</span>
+    <span>${esc(name())},</span>
     <span>The committee has reviewed your application. You’re in.</span>
     <span>Your acceptance doesn’t expire. Open the app whenever you’re ready.</span>
     <a data-go="accepted" role="button" tabindex="0">Open Lettered</a>
@@ -368,7 +404,7 @@ accepted:()=>`<section class="view accept">${stat()}
     <p class="lead">${S.door==='roster'?'Your roster checked out. Your membership is ready when you are.':'The committee said yes. It doesn’t say that often.'}</p>
     <div class="card" aria-label="Membership card">
       <div class="wm">lettered</div>
-      <div class="row"><span>Member<b>EMMETT</b></span><span style="text-align:right">${S.door==='roster'?'Roster':'Admitted'}<b>${S.door==='roster'?'TRACK, USC':'BY COMMITTEE'}</b></span></div>
+      <div class="row"><span>Member<b>${esc(name().toUpperCase())}</b></span><span style="text-align:right">${S.door==='roster'?'Roster':'Admitted'}<b>${S.door==='roster'?'TRACK, USC':'BY COMMITTEE'}</b></span></div>
     </div>
     <div class="price"><span class="muted">Membership</span><b>$7.99<span class="muted" style="font-size:15px;font-family:var(--sans)"> / month</span></b></div>
     <p class="small muted" style="margin-top:14px">Members only. Nothing in the app is visible until your membership starts.</p>
@@ -381,7 +417,7 @@ code:()=>`<section class="view">${stat()}
   <div class="scroll pad">
     <h2 class="h">Enter your code.</h2>
     <p class="lead">Codes come from the founder. They cover your membership in full.</p>
-    <div class="field"><label for="cc">Code</label><input id="cc" value="${S.code}" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" style="letter-spacing:.12em;text-transform:uppercase"></div>
+    <div class="field"><label for="cc">Code</label><input id="cc" value="${fv('cc')}" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false" style="letter-spacing:.12em;text-transform:uppercase"></div>
   </div>
   <div class="foot"><button class="cta" data-act="usecode">Apply code</button></div>
 </section>`,
@@ -428,7 +464,7 @@ chat:()=>{const n=S.chatWith,m=S.msgs[n]||(S.msgs[n]=[]);return `<section class=
 
 you:()=>`<section class="view">${stat()}
   <div class="scroll" style="padding-top:76px">
-    <div class="mehead">${thumb('me')}<div><h3>Emmett</h3><p>${S.door==='roster'?'Roster, track and field, USC':'Admitted by the committee'}</p></div></div>
+    <div class="mehead">${thumb('me')}<div><h3>${esc(name())}</h3><p>${S.door==='roster'?'Roster, track and field, USC':'Admitted by the committee'}</p></div></div>
     <div class="group"><h4>Privacy</h4>
       <div class="set"><div class="t"><b>Hide from my school</b><span>USC athletes and students won’t see you.</span></div><button class="tog" role="switch" data-tog="school" aria-checked="${S.tog.school}" aria-label="Hide from my school"></button></div>
       <div class="set"><div class="t"><b>Pause my profile</b><span>Disappear from Discover. Your matches stay.</span></div><button class="tog" role="switch" data-tog="pause" aria-checked="${S.tog.pause}" aria-label="Pause my profile"></button></div>
@@ -449,10 +485,12 @@ const NAV=[['Outside',[['site','The website'],['door','Two doors']]],['Roster',[
 
 const app=document.getElementById('app');let tm;
 function render(){
+  document.body.classList.toggle('public',!DEV);
+  document.getElementById('devbtn').textContent=DEV?'Exit demo':'Developer Demo';
   app.innerHTML=V[S.screen]()+(S.sheet?sheet():'')+'<div class="toast" id="toast" role="status"></div>';
   let i=0;document.getElementById('nav').innerHTML=NAV.map(([g,items])=>`<h4>${g}</h4>`+items.map(([k,l])=>`<button data-go="${k}" aria-current="${S.screen===k}">${l}<span>${String(++i).padStart(2,'0')}</span></button>`).join('')).join('');
   clearTimeout(tm);
-  if(S.screen==='pending') tm=setTimeout(()=>{S.screen='mail';render()},4200);
+  if(DEV&&S.screen==='pending') tm=setTimeout(()=>{S.screen='mail';render()},4200);
   if(S.screen==='chat'){const b=document.getElementById('bb');b.scrollTop=b.scrollHeight}
 }
 const sheet=()=>`<div class="scrim" data-act="closesheet"></div><div class="sheet" role="dialog" aria-label="Confirm membership">
@@ -472,9 +510,13 @@ document.addEventListener('click',e=>{
   if(d.tog){S.tog[d.tog]=!S.tog[d.tog];render();return}
   switch(d.act){
     case 'apply':S.door='app';S.step=1;go('apply');break;
-    case 'next':if(S.step<3){S.step++;render()}else go('pending');break;
-    case 'addphoto':S.added=Math.min(6,S.added+1);render();break;
-    case 'rosterok':S.door='roster';go('accepted');break;
+    case 'next':{
+      if(!DEV&&S.step===1&&!S.kinds.length){toast('Pick at least one');break}
+      if(!DEV&&S.step===1&&!(S.f.nm||'').trim()){toast('Add your first name');break}
+      if(!DEV&&S.step===2&&S.photos.length<6){toast('Add all six photos');break}
+      if(S.step<3){S.step++;render()}else go('pending');break}
+    case 'addphoto':if(DEV){S.added=Math.min(6,S.added+1);render()}else document.getElementById('pf').click();break;
+    case 'rosterok':if(!DEV){toast((S.f.ic||'').trim()?'We couldn’t confirm that code':'Enter your invitation code');break}S.door='roster';go('accepted');break;
     case 'pay':S.sheet=true;render();break;
     case 'closesheet':S.sheet=false;render();break;
     case 'paid':S.paid='card';S.sheet=false;go('discover');break;
@@ -487,6 +529,23 @@ document.addEventListener('click',e=>{
     case 'chat':S.chatWith=d.who;go('chat');break;
   }
 });
+document.addEventListener('input',e=>{const t=e.target;if(['nm','ig','sg','vc','why','ic','cc'].includes(t.id))S.f[t.id]=t.value});
+document.addEventListener('change',e=>{if(e.target.id!=='pf')return;
+  for(const f of e.target.files){if(S.photos.length>=6)break;if(f.type.startsWith('image/'))S.photos.push(URL.createObjectURL(f))}render()});
+
+/* developer demo lock */
+const dm=document.getElementById('devmodal'),dpw=document.getElementById('devpw'),derr=document.getElementById('deverr');
+const closeDev=()=>{dm.hidden=true;dpw.value='';derr.textContent=''};
+document.getElementById('devbtn').addEventListener('click',()=>{
+  if(DEV){DEV=false;try{localStorage.removeItem(DEV_KEY)}catch(e){}S=fresh();render();return}
+  dm.hidden=false;dpw.focus()});
+document.getElementById('devcancel').addEventListener('click',closeDev);
+dm.addEventListener('click',e=>{if(e.target===dm)closeDev()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dm.hidden)closeDev()});
+document.getElementById('devform').addEventListener('submit',e=>{e.preventDefault();
+  if(hash(dpw.value.trim().toLowerCase())!==DEV_HASH){derr.textContent='Wrong password.';dpw.select();return}
+  DEV=true;try{localStorage.setItem(DEV_KEY,'1')}catch(e){}closeDev();S=fresh();render()});
+
 document.addEventListener('submit',e=>{if(e.target.id!=='cf')return;e.preventDefault();const v=document.getElementById('mi').value.trim();if(!v)return;S.msgs[S.chatWith].push(['me',v]);render();document.getElementById('mi').focus()});
 (document.fonts?document.fonts.ready:Promise.resolve()).catch(()=>{}).then(()=>{build();render()});
 </script>
