@@ -1,11 +1,20 @@
 import { Redirect, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Torch } from '@/components/Torch';
 import { Button, Sans, Screen, TextLink } from '@/components/ui';
 import { codesEnabled } from '@/lib/flags';
+import { rulesSeen } from '@/lib/onboarding';
 import { live } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
 import { color, font } from '@/lib/theme';
+
+// Accepted: the letter and the house rules once, then the membership.
+function AcceptedGate({ uid }: { uid: string }) {
+  const [to, setTo] = useState<'/letter' | '/accepted' | null>(null);
+  useEffect(() => { rulesSeen(uid).then((seen) => setTo(seen ? '/accepted' : '/letter')); }, [uid]);
+  return to ? <Redirect href={to} /> : <Screen><View /></Screen>;
+}
 
 // The cover. Says almost nothing.
 export default function Cover() {
@@ -13,7 +22,7 @@ export default function Cover() {
   if (!booted) return <Screen><View /></Screen>;
   if (live && userId) {
     if (member) return <Redirect href={hasProfile ? '/discover' : '/apply'} />;
-    if (stage === 'accepted') return <Redirect href="/accepted" />;
+    if (stage === 'accepted') return <AcceptedGate uid={userId} />;
     if (stage === 'received') return <Redirect href="/received" />;
     return <Redirect href={door === 'roster' && codesEnabled ? '/invite' : '/apply'} />;
   }

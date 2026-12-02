@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { PhotoGrid } from '@/components/PhotoGrid';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { MIN_PHOTOS, PhotoGrid } from '@/components/PhotoGrid';
 import { Back, Button, Chip, Label, Sans, Screen, Serif } from '@/components/ui';
 import * as api from '@/lib/api';
 import { sportCategories } from '@/lib/data';
+import { phoneVerify } from '@/lib/flags';
 import { useStore } from '@/lib/store';
 import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
-const STEPS = 3;
+const STEPS = 4;
 
 // MM/DD/YYYY to ISO. Null if it isn't a real date or the person is under 18.
 function isoBirth(t: string): string | null {
@@ -23,28 +24,64 @@ function isoBirth(t: string): string | null {
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+// (303) 555-0123, built up as you type. US numbers for now: Los Angeles first.
+const phoneDigits = (t: string) => t.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
+const fmtPhone = (d: string) => (d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d.length ? `(${d}` : '');
+const igOk = (t: string) => { const h = t.replace(/^@/, ''); return !h || /^[a-z0-9._]{1,30}$/.test(h); };
+
 export default function Apply() {
-  const { name, setName, refresh, member } = useStore();
+  const { setName, refresh, member } = useStore();
+  // Starts empty on purpose: the form never fills in someone else's (or an old test) name.
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phoneSent, setPhoneSent] = useState(false);
+  const [phoneCode, setPhoneCode] = useState('');
+  const [phoneOk, setPhoneOk] = useState(false);
+  const [insta, setInsta] = useState('');
   const [birth, setBirth] = useState('');
   const [uris, setUris] = useState<(string | null)[]>(Array(6).fill(null));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [kinds, setKinds] = useState<string[]>([]);
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   const [song, setSong] = useState('');
   const [answer, setAnswer] = useState('');
   const [vouch, setVouch] = useState('');
 
+  const digits = phoneDigits(phone);
+  const photoCount = uris.filter(Boolean).length;
+  const verifying = live && phoneVerify && !phoneOk;
   const ready =
-    step === 1 ? name.trim().length > 1 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
-    step === 2 ? uris.filter(Boolean).length === 6 :
+    step === 1 ? first.trim().length > 1 && last.trim().length > 0 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
+    step === 2 ? (!live || digits.length === 10) && igOk(insta) && (!phoneSent || phoneCode.length >= 6) :
+    step === 3 ? photoCount >= MIN_PHOTOS :
     song.trim().length > 1 && answer.trim().length > 1;
+
+  const sendPhone = async () => {
+    setBusy(true); setErr(null);
+    const { error } = await api.sendPhoneCode(`+1${digits}`);
+    setBusy(false);
+    if (error) return setErr('Couldn’t text that number. Check it and try again.');
+    setPhoneSent(true);
+  };
+  const verifyPhone = async () => {
+    setBusy(true); setErr(null);
+    const { error } = await api.verifyPhoneCode(`+1${digits}`, phoneCode.trim());
+    setBusy(false);
+    if (error) return setErr('That code didn’t work.');
+    setPhoneOk(true); setStep(3);
+  };
 
   const submit = async () => {
     setBusy(true); setErr(null);
     try {
-      await api.apply({ name, birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
-      for (let i = 0; i < 6; i++) await api.uploadPhoto(uris[i]!, i);
+      setName(first.trim());
+      await api.apply({ name: first.trim(), lastName: last.trim(), phone: `+1${digits}`, instagram: insta.trim().replace(/^@/, '').toLowerCase(), birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
+      const chosen = uris.filter((u): u is string => !!u);
+      for (let i = 0; i < chosen.length; i++) await api.uploadPhoto(chosen[i], i);
       await refresh();
       router.replace(member ? '/discover' : '/received');
     } catch (e) {
@@ -53,7 +90,11 @@ export default function Apply() {
     setBusy(false);
   };
 
-  const next = () => (step < STEPS ? setStep(step + 1) : live ? submit() : router.replace('/received'));
+  const next = () => {
+    if (step === 2 && verifying) return phoneSent ? verifyPhone() : sendPhone();
+    if (step < STEPS) return setStep(step + 1);
+    return live ? submit() : router.replace('/received');
+  };
 
   return (
     <Screen>
@@ -65,12 +106,15 @@ export default function Apply() {
           ))}
         </View>
 
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 40, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 40, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {step === 1 && (
             <>
               <Serif>Who are you.</Serif>
               <Label style={{ marginTop: 40 }}>First name</Label>
-              <Field value={name} onChangeText={setName} placeholder="Your name" />
+              <Field value={first} onChangeText={setFirst} placeholder="First name" autoComplete="given-name" autoCapitalize="words" />
+              <Label style={{ marginTop: 36 }}>Last name</Label>
+              <Field value={last} onChangeText={setLast} placeholder="Last name" autoComplete="family-name" autoCapitalize="words" />
+              <Sans muted style={{ fontSize: 13, marginTop: 8 }}>Members only ever see your first name.</Sans>
               {live && (
                 <>
                   <Label style={{ marginTop: 36 }}>Birthday</Label>
@@ -88,13 +132,31 @@ export default function Apply() {
 
           {step === 2 && (
             <>
-              <Serif>Six photos.</Serif>
-              <Sans muted style={{ marginTop: 14 }}>At least one doing what you do.</Sans>
-              <PhotoGrid uris={uris} setUris={setUris} demo={!live} />
+              <Serif>How we reach you.</Serif>
+              <Sans muted style={{ marginTop: 14 }}>Only the committee sees this. It's never shown to members.</Sans>
+              <Label style={{ marginTop: 40 }}>Phone</Label>
+              <Field value={fmtPhone(digits)} onChangeText={(t) => { setPhone(t); setPhoneSent(false); setPhoneOk(false); setPhoneCode(''); }} placeholder="(303) 555-0123" keyboardType="phone-pad" autoComplete="tel" />
+              {phoneSent && (
+                <>
+                  <Label style={{ marginTop: 36 }}>Code we texted you</Label>
+                  <Field value={phoneCode} onChangeText={(t) => setPhoneCode(t.replace(/\D/g, '').slice(0, 8))} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" />
+                </>
+              )}
+              <Label style={{ marginTop: 36 }}>Instagram · optional</Label>
+              <Field value={insta} onChangeText={(t) => setInsta(t.toLowerCase().replace(/\s/g, ''))} placeholder="@handle" autoCapitalize="none" />
+              {!igOk(insta) && <Sans style={{ fontSize: 13, color: color.torch, marginTop: 8 }}>Letters, numbers, dots and underscores only.</Sans>}
             </>
           )}
 
           {step === 3 && (
+            <>
+              <Serif>Your photos.</Serif>
+              <Sans muted style={{ marginTop: 14 }}>Three to six. At least one doing what you do.</Sans>
+              <PhotoGrid uris={uris} setUris={setUris} demo={!live} />
+            </>
+          )}
+
+          {step === 4 && (
             <>
               <Serif>Last thing.</Serif>
               <Label style={{ marginTop: 40 }}>A song that’s you</Label>
@@ -108,7 +170,7 @@ export default function Apply() {
         </ScrollView>
 
         {err && <Sans style={{ fontSize: 14, color: color.torch, marginBottom: 10 }}>{err}</Sans>}
-        <Button title={step < STEPS ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
+        <Button title={step === 2 && verifying ? (phoneSent ? 'Verify' : 'Send code') : step < STEPS ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -143,7 +205,7 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-function Field(p: { value: string; onChangeText: (t: string) => void; placeholder: string; multiline?: boolean }) {
+function Field(p: { value: string; onChangeText: (t: string) => void; placeholder: string; multiline?: boolean; keyboardType?: 'phone-pad' | 'number-pad'; autoComplete?: 'tel' | 'given-name' | 'family-name' | 'one-time-code'; autoCapitalize?: 'none' | 'words' }) {
   return (
     <TextInput
       {...p}

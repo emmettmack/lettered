@@ -8,6 +8,7 @@ import { prepareFile, prepareUri } from '@/lib/photos';
 import { color, font } from '@/lib/theme';
 
 export const SLOTS = 6;
+export const MIN_PHOTOS = 3;
 const sampleTones: [string, string][] = [['#3A2A22', '#0F0C0A'], ['#2A3440', '#0C0F12'], ['#40302A', '#120D0B'], ['#25352A', '#0B0F0C'], ['#33302B', '#0F0E0C'], ['#2B3B44', '#0B1013']];
 
 /**
@@ -58,11 +59,17 @@ export function PhotoGrid({ uris, setUris, demo }: { uris: (string | null)[]; se
       const files = Array.from(e.dataTransfer!.files);
       if (files.length) addRef.current(files.map((f) => prepareFile(f)));
     };
+    // Copy in Photos, paste here.
+    const paste = (e: ClipboardEvent) => {
+      const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name));
+      if (files.length) { e.preventDefault(); addRef.current(files.map((f) => prepareFile(f))); }
+    };
+    window.addEventListener('paste', paste);
     window.addEventListener('dragenter', enter); window.addEventListener('dragover', overFn);
     window.addEventListener('dragleave', leave); window.addEventListener('drop', drop);
     return () => {
       window.removeEventListener('dragenter', enter); window.removeEventListener('dragover', overFn);
-      window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop);
+      window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop); window.removeEventListener('paste', paste);
     };
   }, [web]);
 
@@ -125,7 +132,7 @@ export function PhotoGrid({ uris, setUris, demo }: { uris: (string | null)[]; se
         ))}
       </View>
       <Text style={{ fontFamily: font.sans, fontSize: 13, color: note ? color.torch : color.smoke, marginTop: 18 }}>
-        {working ? 'Getting them ready…' : note ?? `${uris.filter(Boolean).length} of ${SLOTS}. ${web ? 'Drag photos in, or tap a slot. ' : 'Tap a slot to choose several. '}Tap a photo, then another slot, to swap.`}
+        {working ? 'Getting them ready…' : note ?? `${uris.filter(Boolean).length} of ${SLOTS}. At least ${MIN_PHOTOS}. ${web ? 'Drag photos in from Photos or a folder, paste them, or tap a slot. ' : 'Tap a slot to choose several. '}Tap a photo, then another slot, to swap.`}
       </Text>
     </View>
   );

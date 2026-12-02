@@ -42,7 +42,7 @@ export default function Letter() {
             <Text style={{ fontFamily: font.serif, fontSize: 40, lineHeight: 44, color: color.night, marginTop: 40, letterSpacing: -0.5 }}>You’re in.</Text>
             <Text style={{ fontFamily: font.serif, fontSize: 22, lineHeight: 30, color: '#3B3830', marginTop: 16 }}>Your acceptance doesn’t expire.</Text>
             <Band width={56} style={{ marginTop: 36 }} />
-            <Pressable accessibilityRole="link" onPress={() => router.replace('/accepted')} style={{ marginTop: 40, alignSelf: 'flex-start', borderBottomWidth: 1, borderBottomColor: color.night, paddingBottom: 2 }}>
+            <Pressable accessibilityRole="link" onPress={() => router.replace('/rules')} style={{ marginTop: 40, alignSelf: 'flex-start', borderBottomWidth: 1, borderBottomColor: color.night, paddingBottom: 2 }}>
               <Text style={{ fontFamily: font.sansSemi, fontSize: 16, color: color.night }}>Open lettered</Text>
             </Pressable>
           </Animated.View>

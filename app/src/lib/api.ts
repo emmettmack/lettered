@@ -21,10 +21,13 @@ export const signOut = () => db().auth.signOut();
 /** Only for the App Review account named in flags.ts. */
 export const signInWithPassword = (email: string, password: string) => db().auth.signInWithPassword({ email, password });
 
-export type ApplicationInput = { name: string; birthdate: string; categories: string[]; song: string; answer: string; vouch?: string };
+export type ApplicationInput = { name: string; lastName: string; phone: string; instagram?: string; birthdate: string; categories: string[]; song: string; answer: string; vouch?: string };
+/** Texts a code to the phone. Needs an SMS provider in Supabase (see flags.phoneVerify). */
+export const sendPhoneCode = (phone: string) => db().auth.updateUser({ phone });
+export const verifyPhoneCode = (phone: string, token: string) => db().auth.verifyOtp({ phone, token, type: 'phone_change' });
 /** Creates the profile and the application together. */
 export async function apply(i: ApplicationInput) {
-  must(await db().rpc('submit_application', { p_name: i.name, p_birthdate: i.birthdate, p_categories: i.categories, p_song: i.song, p_answer: i.answer, p_vouch: i.vouch ?? null }));
+  must(await db().rpc('submit_application', { p_name: i.name, p_birthdate: i.birthdate, p_categories: i.categories, p_song: i.song, p_answer: i.answer, p_vouch: i.vouch ?? null, p_last_name: i.lastName, p_phone: i.phone, p_instagram: i.instagram ?? null }));
 }
 
 /** Uploads one portrait to <uid>/<slot>.jpg and records it. Run after apply(). */

@@ -8,4 +8,8 @@ export const codesEnabled = Platform.OS !== 'ios' || process.env.EXPO_PUBLIC_ALL
 // Unset by default. Set it only for the build you submit, and say so in the review notes.
 export const reviewEmail = (process.env.EXPO_PUBLIC_REVIEW_EMAIL ?? '').trim().toLowerCase();
 
+// Texting a code to the phone needs an SMS provider (Twilio) connected in Supabase. Off until then:
+// the phone number is still collected, just not verified.
+export const phoneVerify = process.env.EXPO_PUBLIC_PHONE_VERIFY === 'on';
+
 export const SITE = 'https://letteredclub.com';
