@@ -11,6 +11,8 @@ import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 const STEPS = 4;
+// Phone is skipped for now (no SMS provider yet). Flip to collect it again.
+const askPhone = false;
 
 // MM/DD/YYYY to ISO. Null if it isn't a real date or the person is under 18.
 function isoBirth(t: string): string | null {
@@ -29,6 +31,7 @@ const phoneDigits = (t: string) => t.replace(/\D/g, '').replace(/^1(?=\d{10})/, 
 const fmtPhone = (d: string) => (d.length > 6 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : d.length ? `(${d}` : '');
 const igOk = (t: string) => { const h = t.replace(/^@/, ''); return !h || /^[a-z0-9._]{1,30}$/.test(h); };
 
+// Route is /join, not /apply: expo-router's baseUrl (/app) strips the prefix of any path that starts with it, so /apply became /app/ly.
 export default function Apply() {
   const { setName, refresh, member } = useStore();
   // Starts empty on purpose: the form never fills in someone else's (or an old test) name.
@@ -53,10 +56,10 @@ export default function Apply() {
 
   const digits = phoneDigits(phone);
   const photoCount = uris.filter(Boolean).length;
-  const verifying = live && phoneVerify && !phoneOk;
+  const verifying = askPhone && live && phoneVerify && !phoneOk;
   const ready =
     step === 1 ? first.trim().length > 1 && last.trim().length > 0 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
-    step === 2 ? (!live || digits.length === 10) && igOk(insta) && (!phoneSent || phoneCode.length >= 6) :
+    step === 2 ? (!askPhone || !live || digits.length === 10) && igOk(insta) && (!live || insta.replace(/^@/, '').length > 0) && (!phoneSent || phoneCode.length >= 6) :
     step === 3 ? photoCount >= MIN_PHOTOS :
     song.trim().length > 1 && answer.trim().length > 1;
 
@@ -79,7 +82,7 @@ export default function Apply() {
     setBusy(true); setErr(null);
     try {
       setName(first.trim());
-      await api.apply({ name: first.trim(), lastName: last.trim(), phone: `+1${digits}`, instagram: insta.trim().replace(/^@/, '').toLowerCase(), birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
+      await api.apply({ name: first.trim(), lastName: last.trim(), phone: askPhone ? `+1${digits}` : '', instagram: insta.trim().replace(/^@/, '').toLowerCase(), birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
       const chosen = uris.filter((u): u is string => !!u);
       for (let i = 0; i < chosen.length; i++) await api.uploadPhoto(chosen[i], i);
       await refresh();
@@ -132,17 +135,21 @@ export default function Apply() {
 
           {step === 2 && (
             <>
-              <Serif>How we reach you.</Serif>
+              <Serif>{askPhone ? 'How we reach you.' : 'Your Instagram.'}</Serif>
               <Sans muted style={{ marginTop: 14 }}>Only the committee sees this. It's never shown to members.</Sans>
-              <Label style={{ marginTop: 40 }}>Phone</Label>
-              <Field value={fmtPhone(digits)} onChangeText={(t) => { setPhone(t); setPhoneSent(false); setPhoneOk(false); setPhoneCode(''); }} placeholder="(303) 555-0123" keyboardType="phone-pad" autoComplete="tel" />
-              {phoneSent && (
+              {askPhone && (
+                <>
+                  <Label style={{ marginTop: 40 }}>Phone</Label>
+                  <Field value={fmtPhone(digits)} onChangeText={(t) => { setPhone(t); setPhoneSent(false); setPhoneOk(false); setPhoneCode(''); }} placeholder="(303) 555-0123" keyboardType="phone-pad" autoComplete="tel" />
+                </>
+              )}
+              {askPhone && phoneSent && (
                 <>
                   <Label style={{ marginTop: 36 }}>Code we texted you</Label>
                   <Field value={phoneCode} onChangeText={(t) => setPhoneCode(t.replace(/\D/g, '').slice(0, 8))} placeholder="000000" keyboardType="number-pad" autoComplete="one-time-code" />
                 </>
               )}
-              <Label style={{ marginTop: 36 }}>Instagram · optional</Label>
+              <Label style={{ marginTop: askPhone ? 36 : 40 }}>{live ? 'Instagram' : 'Instagram · optional'}</Label>
               <Field value={insta} onChangeText={(t) => setInsta(t.toLowerCase().replace(/\s/g, ''))} placeholder="@handle" autoCapitalize="none" />
               {!igOk(insta) && <Sans style={{ fontSize: 13, color: color.torch, marginTop: 8 }}>Letters, numbers, dots and underscores only.</Sans>}
             </>
