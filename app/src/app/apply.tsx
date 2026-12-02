@@ -1,10 +1,8 @@
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Back, Button, Chip, Label, Sans, Screen, Serif, tap } from '@/components/ui';
+import { PhotoGrid } from '@/components/PhotoGrid';
+import { Back, Button, Chip, Label, Sans, Screen, Serif } from '@/components/ui';
 import * as api from '@/lib/api';
 import { sportCategories } from '@/lib/data';
 import { useStore } from '@/lib/store';
@@ -12,7 +10,6 @@ import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 const STEPS = 3;
-const photoTones: [string, string][] = [['#3A2A22', '#0F0C0A'], ['#2A3440', '#0C0F12'], ['#40302A', '#120D0B'], ['#25352A', '#0B0F0C'], ['#33302B', '#0F0E0C'], ['#2B3B44', '#0B1013']];
 
 // MM/DD/YYYY to ISO. Null if it isn't a real date or the person is under 18.
 function isoBirth(t: string): string | null {
@@ -34,21 +31,14 @@ export default function Apply() {
   const [err, setErr] = useState<string | null>(null);
   const [step, setStep] = useState(1);
   const [kinds, setKinds] = useState<string[]>([]);
-  const [photos, setPhotos] = useState<boolean[]>(Array(6).fill(false));
   const [song, setSong] = useState('');
   const [answer, setAnswer] = useState('');
   const [vouch, setVouch] = useState('');
 
   const ready =
     step === 1 ? name.trim().length > 1 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
-    step === 2 ? (live ? uris.filter(Boolean).length === 6 : photos.filter(Boolean).length === 6) :
+    step === 2 ? uris.filter(Boolean).length === 6 :
     song.trim().length > 1 && answer.trim().length > 1;
-
-  const pick = async (i: number) => {
-    tap();
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [3, 4], quality: 0.7 });
-    if (!r.canceled) setUris((u) => u.map((x, j) => (j === i ? r.assets[0].uri : x)));
-  };
 
   const submit = async () => {
     setBusy(true); setErr(null);
@@ -100,19 +90,7 @@ export default function Apply() {
             <>
               <Serif>Six photos.</Serif>
               <Sans muted style={{ marginTop: 14 }}>At least one doing what you do.</Sans>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 32 }}>
-                {photos.map((on, i) => (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityLabel={on ? `Photo ${i + 1} added` : `Add photo ${i + 1}`}
-                    onPress={() => (live ? pick(i) : (tap(), setPhotos(photos.map((p, j) => (j === i ? !p : p)))))}
-                    style={{ width: '31.6%', aspectRatio: 3 / 4, borderRadius: 12, overflow: 'hidden', backgroundColor: color.night2, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    {live && uris[i] ? <Image source={{ uri: uris[i]! }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" /> : on ? <LinearGradient colors={photoTones[i]} style={{ position: 'absolute', inset: 0 }} /> : <Text style={{ color: color.smoke, fontSize: 26, fontFamily: font.serif }}>+</Text>}
-                  </Pressable>
-                ))}
-              </View>
+              <PhotoGrid uris={uris} setUris={setUris} demo={!live} />
             </>
           )}
 
