@@ -32,7 +32,9 @@ export async function uploadPhoto(uri: string, slot: number) {
   if (!uid) throw new Error('Not signed in');
   const bytes = await (await fetch(uri)).arrayBuffer();
   const path = `${uid}/${slot}.jpg`;
-  const up = await db().storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+  // No upsert: it needs read access, which only members have. A retry clears the old file first.
+  await db().storage.from('photos').remove([path]);
+  const up = await db().storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg' });
   if (up.error) throw new Error(up.error.message);
   must(await db().from('photos').upsert({ user_id: uid, path, position: slot }, { onConflict: 'user_id,position' }));
 }
