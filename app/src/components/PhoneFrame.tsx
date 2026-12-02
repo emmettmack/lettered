@@ -3,27 +3,32 @@ import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { color, font } from '@/lib/theme';
 
-const W = 390;
-const H = 844;
+// iPhone 15 Pro. The app always lays out at this size, so what you see is what a phone shows.
+const W = 393;
+const H = 852;
 const BEZEL = 11;
 
 /**
  * Web only. On a computer the app sits inside an iPhone, so the demo reads as
- * the app and not as a website. On a phone-sized window it fills the screen.
- * Native builds never see this.
+ * the app and not as a website. If the window is shorter than the phone, the whole
+ * phone scales down to fit; the layout inside never changes. On a phone-sized window
+ * it fills the screen. Native builds never see this.
  */
 export function PhoneFrame({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
 
-  const outerH = Math.min(H, height - 40 - BEZEL * 2) + BEZEL * 2;
+  const outerH = H + BEZEL * 2;
+  const scale = Math.min(1, (height - 32) / outerH);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <View
         style={{
           width: W + BEZEL * 2,
           height: outerH,
+          transform: [{ scale }],
+          flexShrink: 0,
           borderRadius: 66,
           backgroundColor: '#1B1B19',
           padding: BEZEL,
