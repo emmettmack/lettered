@@ -49,7 +49,8 @@ An interest survey promised early-access signups (email/phone) their first month
 - `replica/`: recon of Raya (what makes it feel exclusive). Reference only.
 - The app is wired to Supabase (email-code sign-in, apply with photos, codes, deck, matches, chat, travel, block/report, account deletion). Live test needs Resend SMTP first.
 - App Store prep is in `docs/app-review.md`. Report/block live on every profile and chat, 18+ is enforced in the database, personal codes are off in iOS builds (`app/src/lib/flags.ts`), and one password-only reviewer account is supported via `EXPO_PUBLIC_REVIEW_EMAIL`.
-- Not built yet: payments, phone sign-in, push, the acceptance-email function deploy. Without `app/.env` everything is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts` (the public demo).
+- Not built yet: payments, phone sign-in, push, the acceptance-email function deploy. Without `app/.env` everything is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
+- letteredclub.com serves the real app (built with `app/.env`; the Supabase URL and publishable key are meant to be public). The mock demo lives at `/demo/`, built without `.env` and with baseUrl `/demo`, unlisted and reached from You > Application demo (password in `you.tsx`). Never put a secret key in `.env`.
 - No Xcode on Emmett's Mac yet. Verify with `npx expo start --web`; ship iOS builds with Expo's cloud build (`eas build`).
 
 ## How to work with Emmett

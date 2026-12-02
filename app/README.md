@@ -34,12 +34,16 @@ Demo-only controls are labeled "Demo" and must be removed before launch.
 
 Apple Developer account, EAS build, in-app purchase, backend, real photos, moderation (report, block, delete account), privacy policy and age rating. See the plan in CLAUDE.md.
 
-## Publish the web demo
+## Publish the site
+
+letteredclub.com serves two builds from the `gh-pages` branch: the real app at the root and the mock demo at `/demo/`.
 
 ```bash
-# the demo lives at the root of letteredclub.com, so there is no baseUrl.
-# Move app/.env aside first so the build has no Supabase keys.
-cd app && npx expo export -p web
+cd app
+# real app: keeps .env (publishable URL and key only)
+npx expo export -p web --output-dir /tmp/dist-live
+# demo: move .env aside and set experiments.baseUrl to "/demo" in app.json for this build only
+npx expo export -p web --output-dir /tmp/dist-demo
 ```
 
-Copy `dist/` into the root of the `gh-pages` branch (also copy `index.html` to `404.html`, keep `.nojekyll` and `CNAME`), commit and push. Pages serves `gh-pages` at letteredclub.com; the old prototype stays at `/prototype/`.
+Put `dist-live` at the root of `gh-pages` and `dist-demo` in `demo/`. Add `<meta name="robots" content="noindex">` to `demo/index.html`, `robots.txt` with `Disallow: /demo/`, keep `.nojekyll` and `CNAME`, and make `404.html` a copy of the root `index.html` that redirects any `/demo/...` path to `/demo/`. Confirm the demo build has no project URL: `grep -r <project-ref> dist-demo` finds nothing.
