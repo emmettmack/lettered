@@ -150,8 +150,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const member = await api.isMember();
       const state = member ? 'member' : await api.applicationState();
-      setS((p) => ({ ...p, booted: true, userId: uid, stage: state === 'none' ? 'none' : state, member }));
+      // Load the member's data first, so the cover never routes on a half-loaded profile.
       if (member) await loadMember(uid);
+      setS((p) => ({ ...p, booted: true, userId: uid, stage: state === 'none' ? 'none' : state, member }));
     } catch {
       setS((p) => ({ ...p, booted: true, userId: uid, stage: 'none' }));
     }

@@ -2,7 +2,7 @@ import * as ScreenCapture from 'expo-screen-capture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NowPlaying } from '@/components/NowPlaying';
 import { Photo } from '@/components/Photo';
@@ -30,7 +30,7 @@ export default function Discover() {
   const [strike, setStrike] = useState<number | null>(null);
   // A screenshot is logged. The first is a warning, the second removes you.
   useEffect(() => {
-    if (!live) return;
+    if (!live || Platform.OS === 'web') return; // screenshots can't be detected in a browser
     const sub = ScreenCapture.addScreenshotListener(() => { api.logScreenshot().then(setStrike).catch(() => {}); });
     return () => sub.remove();
   }, []);
@@ -106,7 +106,7 @@ export default function Discover() {
       )}
 
       {!noticed && !paused && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,12,11,0.88)', justifyContent: 'center', paddingHorizontal: 32 }]}>
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,12,11,0.97)', justifyContent: 'center', paddingHorizontal: 32 }]}>
           <Serif style={{ fontSize: 38, lineHeight: 42 }}>Private by design.</Serif>
           <Sans muted style={{ marginTop: 14 }}>Everyone here chose to be seen only by members. Screenshots are logged. One gets a warning. A second removes you.</Sans>
           <Pressable accessibilityRole="button" onPress={() => { tap(); set({ noticed: true }); }} style={({ pressed }) => ({ marginTop: 32, height: 56, borderRadius: 28, backgroundColor: color.bone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}>
