@@ -66,7 +66,7 @@ export default function You() {
             <Text style={{ fontFamily: font.sansMedium, fontSize: 15, color: color.bone }}>Sign out</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={async () => { tap(); if (!confirm) return setConfirm(true); await deleteAccount(); router.replace('/'); }} style={{ padding: 12 }}>
-            <Text style={{ fontFamily: font.sans, fontSize: 13, color: confirm ? color.torch : color.smoke }}>{confirm ? 'Tap again. This deletes everything, permanently.' : 'Delete my account'}</Text>
+            <Text style={{ fontFamily: font.sans, fontSize: 13, color: confirm ? color.torch : color.smoke }}>{confirm ? 'Tap again. This deletes everything, permanently. Your subscription isn’t cancelled. Do that in your Apple ID settings.' : 'Delete my account'}</Text>
           </Pressable>
         </View>
       ) : (
