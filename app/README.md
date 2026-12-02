@@ -37,7 +37,9 @@ Apple Developer account, EAS build, in-app purchase, backend, real photos, moder
 ## Publish the web demo
 
 ```bash
-cd app && npx expo export -p web   # baseUrl is /lettered/app in app.json
+# the demo lives at the root of letteredclub.com, so there is no baseUrl.
+# Move app/.env aside first so the build has no Supabase keys.
+cd app && npx expo export -p web
 ```
 
-Copy `dist/` into `app/` on the `gh-pages` branch (also copy `index.html` to `404.html`, keep `.nojekyll`), commit and push. Pages serves `gh-pages`; the old prototype stays at the site root.
+Copy `dist/` into the root of the `gh-pages` branch (also copy `index.html` to `404.html`, keep `.nojekyll` and `CNAME`), commit and push. Pages serves `gh-pages` at letteredclub.com; the old prototype stays at `/prototype/`.
