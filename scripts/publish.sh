@@ -53,6 +53,23 @@ var p=location.pathname;
 location.replace(p.indexOf('/demo/')===0?'/demo/':p.indexOf('/app/')===0?'/app/':'/');
 </script></body>
 HTML
+# Stale-cache guard. GitHub Pages lets browsers keep pages for 10 minutes, so right after a publish some people
+# would still get the old landing page and app. Every front page checks version.txt (never cached) and, if it is
+# out of date, reloads itself once under a new address. Nobody has to hard-refresh.
+BUILD="$(git -C "$ROOT" rev-parse --short HEAD)-$(date +%s)"
+echo "$BUILD" > version.txt
+for f in index.html app/index.html demo/index.html; do
+  python3 - "$f" "$BUILD" <<'PY'
+import sys
+p, v = sys.argv[1], sys.argv[2]
+s = open(p).read()
+tag = ("<script>(function(){var v='%s';fetch('/version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.text()})"
+       ".then(function(t){t=t.trim();if(t&&t!==v){var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.toString())}})"
+       ".catch(function(){})})()</script>") % v
+assert '<head>' in s, p
+open(p, 'w').write(s.replace('<head>', '<head>' + tag, 1))
+PY
+done
 printf 'User-agent: *\nDisallow: /demo/\nDisallow: /app/\n' > robots.txt
 printf 'letteredclub.com\n' > CNAME
 touch .nojekyll
