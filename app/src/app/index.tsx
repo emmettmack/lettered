@@ -24,8 +24,8 @@ export default function Cover() {
   return (
     <Cover_
       title="Sign up"
-      // Starting a new sign-up always starts clean, even on a browser that is already signed in.
-      onPrimary={async () => { if (userId) await signOut(); router.push({ pathname: '/signin', params: { mode: 'signup' } }); }}
+      // Signing up starts the application (email comes last). It always starts clean, even on a signed-in browser.
+      onPrimary={async () => { if (userId) await signOut(); router.push('/join'); }}
       secondary="Log in"
       onSecondary={() => (userId ? router.push('/status') : router.push({ pathname: '/signin', params: { mode: 'login' } }))}
     />

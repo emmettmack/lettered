@@ -11,7 +11,7 @@ import { color, font } from '@/lib/theme';
 export default function SignIn() {
   const { refresh } = useStore();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const signup = mode !== 'login';
+  const signup = mode === 'signup'; // this screen is for logging in; signing up ends the application instead
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);

@@ -53,6 +53,14 @@ export default function Apply() {
   const [song, setSong] = useState('');
   const [answer, setAnswer] = useState('');
   const [vouch, setVouch] = useState('');
+  // Signing up: the whole application first, the email last. Nobody has an account until they have built a profile.
+  // Decided once, when the app has checked for a session, so the steps do not change under you.
+  const [needEmail, setNeedEmail] = useState<boolean | null>(null);
+  useEffect(() => { if (needEmail === null && (booted || !live)) setNeedEmail(live && !userId); }, [booted, userId, needEmail]);
+  const total = needEmail ? 5 : 4;
+  const [email, setEmail] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [emailCode, setEmailCode] = useState('');
 
   const digits = phoneDigits(phone);
   const photoCount = uris.filter(Boolean).length;
@@ -61,6 +69,7 @@ export default function Apply() {
     step === 1 ? first.trim().length > 1 && last.trim().length > 0 && kinds.length > 0 && (!live || !!isoBirth(birth)) :
     step === 2 ? (!askPhone || !live || digits.length === 10) && igOk(insta) && (!live || insta.replace(/^@/, '').length > 0) && (!phoneSent || phoneCode.length >= 6) :
     step === 3 ? photoCount >= MIN_PHOTOS :
+    step === 5 ? (codeSent ? emailCode.length >= 6 : /.+@.+\..+/.test(email.trim())) :
     song.trim().length > 1 && answer.trim().length > 1;
 
   const sendPhone = async () => {
@@ -93,20 +102,40 @@ export default function Apply() {
     setBusy(false);
   };
 
+  // The last step: email, then the code. The code creates the account and sends the application in one go.
+  const sendEmail = async () => {
+    setBusy(true); setErr(null);
+    const { error } = await api.sendCode(email.trim().toLowerCase(), true);
+    setBusy(false);
+    if (error) return setErr('Couldn’t send that. Check the address and try again.');
+    setCodeSent(true);
+  };
+  const verifyAndSubmit = async () => {
+    setBusy(true); setErr(null);
+    const { error } = await api.verifyCode(email.trim().toLowerCase(), emailCode.trim());
+    if (error) { setBusy(false); return setErr('That code didn’t work.'); }
+    // An address that already has an account is just logged in. Its existing application is not overwritten.
+    const state = await api.applicationState().catch(() => 'none');
+    if (state !== 'none') { await refresh(); setBusy(false); return router.replace('/status'); }
+    setBusy(false);
+    await submit();
+  };
+
   const next = () => {
     if (step === 2 && verifying) return phoneSent ? verifyPhone() : sendPhone();
-    if (step < STEPS) return setStep(step + 1);
+    if (step === 5) return codeSent ? verifyAndSubmit() : sendEmail();
+    if (step < total) return setStep(step + 1);
     return live ? submit() : router.replace('/received');
   };
 
-  if (live && booted && !userId) return <Redirect href="/" />; // the application needs a login
+  if (needEmail === null) return <Screen><View /></Screen>;
 
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Back onPress={step > 1 ? () => setStep(step - 1) : undefined} />
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-          {Array.from({ length: STEPS }, (_, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <View key={i} style={{ flex: 1, height: 2, backgroundColor: i < step ? color.sun : color.night3 }} />
           ))}
         </View>
@@ -167,7 +196,7 @@ export default function Apply() {
 
           {step === 4 && (
             <>
-              <Serif>Last thing.</Serif>
+              <Serif>{needEmail ? 'Almost there.' : 'Last thing.'}</Serif>
               <Label style={{ marginTop: 40 }}>A song that’s you</Label>
               <Field value={song} onChangeText={setSong} placeholder="Song and artist" />
               <Label style={{ marginTop: 36 }}>What are you the best at?</Label>
@@ -176,10 +205,21 @@ export default function Apply() {
               <Field value={vouch} onChangeText={setVouch} placeholder="Their name" />
             </>
           )}
+
+          {step === 5 && (
+            <>
+              <Serif>{codeSent ? 'Check your email.' : 'Your email.'}</Serif>
+              <Sans muted style={{ marginTop: 14 }}>{codeSent ? `We sent a code to ${email.trim()}.` : 'The last step. We’ll email you a code. It creates your account and sends your application.'}</Sans>
+              <Label style={{ marginTop: 40 }}>{codeSent ? 'Code' : 'Email'}</Label>
+              {codeSent
+                ? <Field value={emailCode} onChangeText={(t) => setEmailCode(t.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" keyboardType="number-pad" autoComplete="one-time-code" />
+                : <Field value={email} onChangeText={(t) => { setEmail(t); setErr(null); }} placeholder="you@email.com" keyboardType="email-address" autoComplete="email" autoCapitalize="none" />}
+            </>
+          )}
         </ScrollView>
 
         {err && <Sans style={{ fontSize: 14, color: color.torch, marginBottom: 10 }}>{err}</Sans>}
-        <Button title={step === 2 && verifying ? (phoneSent ? 'Verify' : 'Send code') : step < STEPS ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
+        <Button title={step === 2 && verifying ? (phoneSent ? 'Verify' : 'Send code') : step === 5 && !codeSent ? 'Send code' : step < total ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -214,7 +254,7 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-function Field(p: { value: string; onChangeText: (t: string) => void; placeholder: string; multiline?: boolean; keyboardType?: 'phone-pad' | 'number-pad'; autoComplete?: 'tel' | 'given-name' | 'family-name' | 'one-time-code'; autoCapitalize?: 'none' | 'words' }) {
+function Field(p: { value: string; onChangeText: (t: string) => void; placeholder: string; multiline?: boolean; keyboardType?: 'phone-pad' | 'number-pad' | 'email-address'; autoComplete?: 'tel' | 'given-name' | 'family-name' | 'one-time-code' | 'email'; autoCapitalize?: 'none' | 'words' }) {
   return (
     <TextInput
       {...p}
