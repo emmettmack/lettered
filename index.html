@@ -1,36 +1,85 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>lettered</title>
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
-    <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
-    </style>
-  <link rel="icon" href="/favicon.ico"/><link rel="preload" href="/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css" as="style">
-<link rel="stylesheet" href="/_expo/static/css/leaflet-df687fead8c4838a4e6b8bcb2f176a0e.css"></head>
-
-  <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> You need to enable JavaScript to run this app. </noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
-  <script src="/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/_expo/static/js/web/__common-8f210f0c0888686ef7c6230714aaede0.js" defer></script><script src="/_expo/static/js/web/entry-2c704f3d5554570ca18875ece4fb4f7a.js" defer></script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>lettered · A private room for athletes.</title>
+<meta name="description" content="A private room for athletes. By application or invitation.">
+<meta name="theme-color" content="#0C0C0B">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="lettered">
+<meta property="og:description" content="A private room for athletes.">
+<meta property="og:url" content="https://letteredclub.com/">
+<meta property="og:image" content="https://letteredclub.com/torch.svg">
+<link rel="icon" href="/torch.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0C0C0B;--night3:#24231F;--bone:#F1EEE7;--ash:#8C8980;--smoke:#5C5A54}
+*{box-sizing:border-box}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--night);color:var(--bone);font:400 17px/1.6 'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:28px max(24px,4vw)}
+.mark{font:300 26px 'Newsreader',Georgia,serif;letter-spacing:-.2px;text-decoration:none}
+.signin{font-size:15px;color:var(--ash);text-decoration:none}
+.signin:hover{color:var(--bone)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 24px 56px}
+.torch{width:clamp(96px,16vw,150px);height:auto;margin-bottom:28px}
+h1{margin:0;font:300 clamp(46px,9vw,92px)/1.02 'Newsreader',Georgia,serif;letter-spacing:-1.6px;max-width:12ch}
+.sub{margin:22px 0 0;color:var(--ash);font-size:clamp(16px,2.2vw,19px)}
+.cta{margin-top:40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 56px;border-radius:28px;background:var(--bone);color:var(--night);font-weight:600;font-size:16px;text-decoration:none;transition:opacity .15s}
+.btn:hover{opacity:.9}
+.quiet{font-size:14px;color:var(--ash);text-decoration:none}
+.quiet:hover{color:var(--bone)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:880px;width:100%;margin:72px auto 0;border-top:1px solid var(--night3);text-align:left}
+.facts div{padding:24px 24px 0 0}
+.facts b{display:block;font:500 12px 'Hanken Grotesk',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--ash);margin-bottom:8px}
+.facts span{color:var(--bone);font-size:16px;line-height:1.5}
+footer{padding:24px max(24px,4vw) 32px;font-size:13px;color:var(--smoke);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+footer a{color:var(--ash);text-decoration:none}footer a:hover{color:var(--bone)}
+@media (max-width:640px){
+  header{padding-top:20px}
+  .facts{grid-template-columns:1fr;margin-top:48px}
+  .facts div{padding:18px 0;border-bottom:1px solid var(--night3)}
+  .facts div:last-child{border-bottom:0}
+  .btn{width:100%;max-width:340px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="mark" href="/">lettered</a>
+  <a class="signin" id="signin" href="/app/signin">Sign in</a>
+</header>
+<main>
+  <img class="torch" src="/torch.svg" alt="" width="150" height="150">
+  <h1>A private room for athletes.</h1>
+  <p class="sub">By application or invitation. Nothing here is public.</p>
+  <div class="cta">
+    <a class="btn" id="apply" href="/app/signin">Apply</a>
+    <a class="quiet" id="invited" href="/app/signin">I was invited</a>
+  </div>
+  <div class="facts">
+    <div><b>For athletes</b><span>Olympians, pros and college athletes.</span></div>
+    <div><b>Private</b><span>No public member list. No screenshots.</span></div>
+    <div><b>Los Angeles</b><span>Opening there first.</span></div>
+  </div>
+</main>
+<footer>
+  <span>lettered</span>
+  <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a><a href="mailto:hello@letteredclub.com">hello@letteredclub.com</a>
+</footer>
+<script>
+// Already signed in on this browser: go straight to the app.
+try{
+  if(Object.keys(localStorage).some(function(k){return k.indexOf('auth-token')>-1})){
+    var a=document.getElementById('apply');a.textContent='Open lettered';a.href='/app/';
+    document.getElementById('invited').style.display='none';
+    document.getElementById('signin').style.display='none';
+  }
+}catch(e){}
+</script>
 </body>
 </html>
