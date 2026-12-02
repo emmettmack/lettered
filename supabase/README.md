@@ -6,7 +6,7 @@ Two migrations hold everything, run in order: `20261129000000_init.sql` (schema,
 
 1. Create a project at supabase.com (Settings > API has the URL and anon key).
 2. Run the migration: SQL Editor > paste the file > Run. (Or `supabase link` then `supabase db push`.)
-3. Auth > Providers: Email is on. The app signs in with an emailed six-digit code, so the Magic Link email template must contain `{{ .Token }}`. Supabase only lets you edit templates once custom SMTP is set up (Auth > Emails > SMTP Settings). Use Resend. The default mail service also only emails your own team and is capped at a few an hour, so it can't be used for real members. Phone sign-in can replace this later (needs Twilio).
+3. Auth > Providers: Email is on. The app signs in with an emailed code (8 digits), so the Magic Link email template must contain `{{ .Token }}`. Supabase only lets you edit templates once custom SMTP is set up (Auth > Emails > SMTP Settings). Use Resend. The default mail service also only emails your own team and is capped at a few an hour, so it can't be used for real members. Phone sign-in can replace this later (needs Twilio).
 4. Put the URL and anon key in `app/.env` (copy `app/.env.example`). Without them the app runs on mock data.
 5. Deploy the email function and set its secrets:
    `supabase functions deploy accept-application`

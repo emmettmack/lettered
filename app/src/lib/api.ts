@@ -14,7 +14,7 @@ const must = <T,>(r: { data: T; error: { message: string } | null }) => {
 const m = (x: Mode) => x.toLowerCase() as 'date' | 'friends';
 
 // ----- door -----
-// Email sign-in with a six-digit code. Phone can replace this once an SMS provider is set up.
+// Email sign-in with a emailed code. Phone can replace this once an SMS provider is set up.
 export const sendCode = (email: string) => db().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
 export const verifyCode = (email: string, token: string) => db().auth.verifyOtp({ email, token, type: 'email' });
 export const signOut = () => db().auth.signOut();
