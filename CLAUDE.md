@@ -49,7 +49,8 @@ An interest survey promised early-access signups (email/phone) their first month
 - `replica/`: recon of Raya (what makes it feel exclusive). Reference only.
 - The app is wired to Supabase (email-code sign-in, apply with photos, codes, deck, matches, chat, travel, block/report, account deletion). Live test needs Resend SMTP first.
 - App Store prep is in `docs/app-review.md`. Report/block live on every profile and chat, 18+ is enforced in the database, personal codes are off in iOS builds (`app/src/lib/flags.ts`), and one password-only reviewer account is supported via `EXPO_PUBLIC_REVIEW_EMAIL`.
-- Not built yet: payments, phone sign-in, push, the acceptance-email function deploy. Without `app/.env` everything is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
+- Billing is lettered's own, no third party: `docs/accountant.md` (StoreKit 2 in the app, signed Apple notifications into Supabase, eight checkers). Built and tested, not yet connected to an Apple account.
+- Not built yet: connecting payments to Apple (accounts, product, deploying the three billing functions), phone sign-in, push, the acceptance-email function deploy. Without `app/.env` everything is mocked in `app/src/lib/store.tsx` and `app/src/lib/data.ts`.
 - letteredclub.com: `/` is a static landing page (`site/`), `/app/` is the real app (built with `app/.env`; the Supabase URL and publishable key are meant to be public), `/demo/` is the mock demo (built without `.env`, unlisted, reached from You > Application demo, password in `you.tsx`), plus `/privacy/`, `/terms/`, `/support/`. Publish everything with `bash scripts/publish.sh`. Never put a secret key in `.env`.
 - No Xcode on Emmett's Mac yet. Verify with `npx expo start --web`; ship iOS builds with Expo's cloud build (`eas build`).
 

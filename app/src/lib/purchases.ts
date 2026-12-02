@@ -1,24 +1,11 @@
-// The App Store, behind one small interface. Screens never talk to a purchase SDK directly.
-// Not connected yet: `store.available` is false, so the paywall shows "Membership opens at launch."
-// To connect: install react-native-purchases, configure it with EXPO_PUBLIC_REVENUECAT_IOS_KEY,
-// call logIn(<supabase user id>) and return a Store that implements these four calls.
-// Membership itself is never decided here. The webhook writes it to the database (see docs/iap-plan.md).
+// Web and anywhere without the App Store: purchases are not available.
+// The real thing is purchases.ios.ts. Both share the types in purchases.types.ts.
+import type { Store } from './purchases.types';
+export type { Offer, Store } from './purchases.types';
 
-export type Offer = { price: string };
-
-export type Store = {
-  available: boolean;
-  /** Localized price from the App Store. Apple requires showing this, not a hard-coded number. */
-  offer(): Promise<Offer | null>;
-  buy(userId: string): Promise<'bought' | 'cancelled'>;
-  restore(userId: string): Promise<void>;
-};
-
-const unavailable: Store = {
+export const store: Store = {
   available: false,
   offer: async () => null,
   buy: async () => 'cancelled',
-  restore: async () => {},
+  restore: async () => 'nothing',
 };
-
-export const store: Store = unavailable;

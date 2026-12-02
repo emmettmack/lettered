@@ -44,7 +44,8 @@
           "photosPermission": "lettered uses your photos so you can add pictures of yourself to your profile.",
           "cameraPermission": false
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "scheme": "lettered",
     "backgroundColor": "#0C0C0B",

@@ -23,6 +23,7 @@ export default function Membership() {
     if (!userId) return;
     tap(); setBusy(true); setErr(null);
     const r = await store.buy(userId).catch(() => 'cancelled' as const);
+    if (r === 'unclaimed') setErr('Your purchase went through. We’re finishing setting it up. Tap Restore purchases in a minute.');
     if (r === 'bought') {
       for (let i = 0; i < 12; i++) {
         if (await api.isMember().catch(() => false)) { await refresh(); if (router.canDismiss()) router.dismissAll(); return router.replace('/'); }
@@ -67,7 +68,7 @@ export default function Membership() {
       </Pressable>
       )}
       {err && <Text style={{ fontFamily: font.sans, fontSize: 13, color: color.torch, textAlign: 'center', marginTop: 10 }}>{err}</Text>}
-      {live && <TextLink title="Restore purchases" onPress={async () => { await refresh(); router.replace('/'); }} />}
+      {live && <TextLink title="Restore purchases" onPress={async () => { if (store.available && userId) await store.restore(userId).catch(() => 'nothing'); await refresh(); router.replace('/'); }} />}
       <Text style={{ fontFamily: font.sans, fontSize: 11, lineHeight: 16, color: color.smoke, textAlign: 'center', marginTop: 12 }}>
         Payment is charged to your Apple ID when you confirm. Your membership renews monthly at $7.99 unless you cancel at least 24 hours before the period ends. Manage or cancel in your Apple ID settings.
       </Text>

@@ -19,7 +19,7 @@ What Apple checks, what the app does about it, and what is still open. Written f
 
 ## Still open before you submit
 
-1. **In-app purchase.** The Subscribe button is a stand-in. Needs a real Apple subscription ($7.99/month), RevenueCat or StoreKit, and a server-side membership update. Without it Apple will reject the build.
+1. **In-app purchase.** The Subscribe button is a stand-in. Built (see `docs/accountant.md`) but not yet connected: needs the Apple account, the App Store Connect product, and the functions deployed. Without it Apple will reject the build.
 2. **Business account.** LLC, D-U-N-S number, Apple Developer Program as an organization, Paid Apps agreement, bank and tax info.
 3. **Reviewer account.** Reviewers can't read an emailed code. Make one Supabase user with a password (Auth > Users > Add user, auto-confirm), add a `memberships` row for it, and build with `EXPO_PUBLIC_REVIEW_EMAIL` set to that address. Only that address shows a password field. Give the email and password in the review notes.
 4. **Demo content.** The reviewer must see people in Discover, a match and a chat. Seed a handful of members, with photos you have the right to use. Do this before submission. Not done.

@@ -18,6 +18,12 @@ const m = (x: Mode) => x.toLowerCase() as 'date' | 'friends';
 export const sendCode = (email: string) => db().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
 export const verifyCode = (email: string, token: string) => db().auth.verifyOtp({ email, token, type: 'email' });
 export const signOut = () => db().auth.signOut();
+/** Sends Apple's signed proof of a purchase to our server. The server checks the signature and records it. */
+export async function claimPurchase(signedTransaction: string): Promise<string> {
+  const { data, error } = await db().functions.invoke('store-claim', { body: { signedTransaction } });
+  if (error) throw new Error(error.message);
+  return (data as { status: string }).status;
+}
 /** Only for the App Review account named in flags.ts. */
 export const signInWithPassword = (email: string, password: string) => db().auth.signInWithPassword({ email, password });
 
