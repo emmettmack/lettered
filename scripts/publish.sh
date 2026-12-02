@@ -34,7 +34,7 @@ grep -rqF "$URL" /tmp/dist-live || { echo "STOP: the live build is missing the p
 
 cd "$ROOT"
 git fetch -q origin gh-pages
-W=/private/tmp/ghp; rm -rf "$W"
+W=/tmp/ghp; rm -rf "$W"
 git worktree add -B gh-pages "$W" origin/gh-pages >/dev/null 2>&1
 cd "$W"
 git rm -rqf . >/dev/null 2>&1 || true; git clean -fdq
@@ -44,7 +44,7 @@ cp -R /tmp/dist-live/. app/
 cp -R /tmp/dist-demo/. demo/
 for p in privacy terms support; do cp -R "/tmp/dist-live/$p" "$p"; done
 cp /tmp/dist-live/site.css site.css
-sed -i '' 's#<head>#<head><meta name="robots" content="noindex">#' demo/index.html
+sed -i.bak 's#<head>#<head><meta name="robots" content="noindex">#' demo/index.html && rm demo/index.html.bak
 # Unknown paths: deep links into the app or demo land on their front door, anything else on the landing page.
 cat > 404.html <<'HTML'
 <!doctype html><meta charset="utf-8"><title>lettered</title><meta name="viewport" content="width=device-width,initial-scale=1">

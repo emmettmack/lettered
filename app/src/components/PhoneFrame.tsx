@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { DeveloperDemoButton, ExitDemo } from '@/components/DemoGate';
+import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
 
 // iPhone 15 Pro. The app always lays out at this size, so what you see is what a phone shows.
@@ -44,6 +46,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
           <View pointerEvents="none" style={{ position: 'absolute', bottom: 8, alignSelf: 'center', width: 134, height: 5, borderRadius: 3, backgroundColor: 'rgba(241,238,231,0.55)' }} />
         </View>
       </View>
+      {Platform.OS === 'web' && (live ? <DeveloperDemoButton /> : <ExitDemo style={{ position: 'absolute', right: 20, bottom: 14 }} />)}
     </View>
   );
 }

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
 <style>
-:root{--night:#0C0C0B;--night3:#24231F;--bone:#F1EEE7;--ash:#8C8980;--smoke:#5C5A54}
+:root{--night:#0C0C0B;--night2:#161614;--night3:#24231F;--bone:#F1EEE7;--ash:#8C8980;--smoke:#5C5A54}
 *{box-sizing:border-box}
 html{background:var(--night)}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--night);color:var(--bone);font:400 17px/1.6 'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -39,6 +39,18 @@ h1{margin:0;font:300 clamp(46px,9vw,92px)/1.02 'Newsreader',Georgia,serif;letter
 .facts span{color:var(--bone);font-size:16px;line-height:1.5}
 footer{padding:24px max(24px,4vw) 32px;font-size:13px;color:var(--smoke);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
 footer a{color:var(--ash);text-decoration:none}footer a:hover{color:var(--bone)}
+
+.dev{position:fixed;right:20px;bottom:14px;background:none;border:0;padding:6px;font:400 12px 'Hanken Grotesk',system-ui,sans-serif;color:var(--smoke);cursor:pointer;z-index:5}
+.dev:hover{color:var(--ash)}
+.scrim{position:fixed;inset:0;background:rgba(12,12,11,.72);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+.scrim.on{display:flex}
+.card{width:100%;max-width:340px;background:var(--night2);border:1px solid var(--night3);border-radius:24px;padding:28px}
+.card h2{margin:0;font:300 30px/1.12 'Newsreader',Georgia,serif;letter-spacing:-.4px}
+.card input{display:block;width:100%;margin-top:22px;background:none;border:0;border-bottom:1px solid var(--night3);color:var(--bone);font:400 16px 'Hanken Grotesk',sans-serif;padding:8px 0;outline:none}
+.card input.bad{border-bottom-color:#E2412D}
+.card .err{height:20px;margin-top:8px;font-size:13px;line-height:20px;color:#E2412D}
+.card .go{display:block;width:100%;height:52px;margin-top:12px;border:0;border-radius:26px;background:var(--bone);color:var(--night);font:600 16px 'Hanken Grotesk',sans-serif;cursor:pointer}
+.card .cancel{display:block;margin:18px auto 0;background:none;border:0;color:var(--ash);font:400 15px 'Hanken Grotesk',sans-serif;cursor:pointer}
 @media (max-width:640px){
   header{padding-top:20px}
   .facts{grid-template-columns:1fr;margin-top:48px}
@@ -71,15 +83,44 @@ footer a{color:var(--ash);text-decoration:none}footer a:hover{color:var(--bone)}
   <span>lettered</span>
   <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/support/">Support</a><a href="mailto:hello@letteredclub.com">hello@letteredclub.com</a>
 </footer>
+<button class="dev" id="dev" type="button">Developer Demo</button>
+<div class="scrim" id="scrim"><form class="card" id="dform" autocomplete="off">
+  <h2>Developer demo</h2>
+  <input id="dpw" type="password" placeholder="Password" aria-label="Password" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <div class="err" id="derr" role="alert"></div>
+  <button class="go" type="submit">Open</button>
+  <button class="cancel" id="dcancel" type="button">Cancel</button>
+</form></div>
 <script>
-// Already signed in on this browser: go straight to the app.
+// A returning member (a real saved session with a refresh token) sees "Open lettered". Anyone else sees Apply / I was invited.
 try{
-  if(Object.keys(localStorage).some(function(k){return k.indexOf('auth-token')>-1})){
+  var member=Object.keys(localStorage).some(function(k){
+    if(!/^sb-.+-auth-token$/.test(k))return false;
+    try{var v=JSON.parse(localStorage.getItem(k));return !!(v&&v.refresh_token&&v.user);}catch(e){return false;}
+  });
+  if(member){
     var a=document.getElementById('apply');a.textContent='Open lettered';a.href='/app/';
     document.getElementById('invited').style.display='none';
     document.getElementById('signin').style.display='none';
   }
 }catch(e){}
+// Developer Demo: a soft lock, not security. Same password and unlock key as the demo build (app/src/lib/demoGate.ts).
+(function(){
+  var scrim=document.getElementById('scrim'),pw=document.getElementById('dpw'),err=document.getElementById('derr');
+  function close(){scrim.classList.remove('on');pw.value='';err.textContent='';pw.classList.remove('bad');}
+  document.getElementById('dev').onclick=function(){scrim.classList.add('on');pw.focus();};
+  document.getElementById('dcancel').onclick=close;
+  scrim.addEventListener('mousedown',function(e){if(e.target===scrim)close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+  pw.addEventListener('input',function(){err.textContent='';pw.classList.remove('bad');});
+  document.getElementById('dform').onsubmit=function(e){
+    e.preventDefault();
+    if(pw.value.replace(/\s+/g,'').toLowerCase()==='lettered'){
+      try{localStorage.setItem('lettered-demo','1');}catch(x){}
+      location.href='/demo/';
+    }else{err.textContent='Wrong password.';pw.classList.add('bad');}
+  };
+})();
 </script>
 </body>
 </html>

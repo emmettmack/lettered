@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LegalLinks } from '@/components/LegalLinks';
 import { Photo } from '@/components/Photo';
 import { Band, Label, Sans, Serif, tap } from '@/components/ui';
+import { demoPasswordOk, unlockDemo } from '@/lib/demoGate';
+import { ExitDemo } from '@/components/DemoGate';
 import { fmtRange } from '@/lib/dates';
 import { useStore } from '@/lib/store';
 import { SITE } from '@/lib/flags';
@@ -68,11 +70,11 @@ export default function You() {
             <TextInput
               value={demoPw}
               onChangeText={(t) => { setDemoPw(t); setDemoWrong(false); }}
-              onSubmitEditing={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}
+              onSubmitEditing={() => (demoPasswordOk(demoPw) ? (unlockDemo(), setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}
               secureTextEntry autoCapitalize="none" autoCorrect={false} autoFocus placeholder="Password" placeholderTextColor={color.smoke}
               style={{ flex: 1, fontFamily: font.sans, fontSize: 15, color: color.bone, borderBottomWidth: 1, borderBottomColor: demoWrong ? color.torch : color.night3, paddingVertical: 6 }}
             />
-            <Pressable accessibilityRole="button" onPress={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}>
+            <Pressable accessibilityRole="button" onPress={() => (demoPasswordOk(demoPw) ? (unlockDemo(), setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}>
               <Text style={{ fontFamily: font.sansMedium, fontSize: 14, color: color.bone }}>Open</Text>
             </Pressable>
           </View>
@@ -93,9 +95,12 @@ export default function You() {
           </Pressable>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => { tap(); reset(); router.replace('/'); }} style={{ marginTop: 48, alignSelf: 'center', padding: 12 }}>
-          <Text style={{ fontFamily: font.sans, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: color.smoke }}>Demo · start over</Text>
-        </Pressable>
+        <View style={{ marginTop: 48, alignItems: 'center', gap: 4 }}>
+          <Pressable accessibilityRole="button" onPress={() => { tap(); reset(); router.replace('/'); }} style={{ padding: 12 }}>
+            <Text style={{ fontFamily: font.sans, fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: color.smoke }}>Demo · start over</Text>
+          </Pressable>
+          {Platform.OS === 'web' && <ExitDemo style={{ padding: 12 }} />}
+        </View>
       )}
     </ScrollView>
   );

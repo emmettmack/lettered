@@ -4,10 +4,14 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DemoGate } from '@/components/DemoGate';
 import { PhoneFrame } from '@/components/PhoneFrame';
+import { demoUnlocked } from '@/lib/demoGate';
 import { StoreProvider } from '@/lib/store';
+import { live } from '@/lib/supabase';
 import '@/lib/webInputReset';
 import { color } from '@/lib/theme';
 
@@ -22,11 +26,15 @@ export default function Root() {
     HankenGrotesk_600SemiBold,
   });
 
+  // The mock build (/demo/, no Supabase) is locked until the password is entered. Web only.
+  const [unlocked, setUnlocked] = useState(demoUnlocked);
+
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
   if (!loaded) return null;
+  if (Platform.OS === 'web' && !live && !unlocked) return <DemoGate onOk={() => setUnlocked(true)} />;
 
   return (
     <SafeAreaProvider>
