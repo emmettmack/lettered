@@ -37,6 +37,13 @@
           "imageWidth": 160,
           "backgroundColor": "#0C0C0B"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "lettered uses your photos so you can add pictures of yourself to your profile.",
+          "cameraPermission": false
+        }
       ]
     ],
     "scheme": "lettered",

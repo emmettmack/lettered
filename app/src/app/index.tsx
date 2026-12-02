@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 import { Torch } from '@/components/Torch';
 import { Button, Sans, Screen, TextLink } from '@/components/ui';
+import { codesEnabled } from '@/lib/flags';
 import { live } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
 import { color, font } from '@/lib/theme';
@@ -14,7 +15,7 @@ export default function Cover() {
     if (member) return <Redirect href={hasProfile ? '/discover' : '/apply'} />;
     if (stage === 'accepted') return <Redirect href="/accepted" />;
     if (stage === 'received') return <Redirect href="/received" />;
-    return <Redirect href={door === 'roster' ? '/invite' : '/apply'} />;
+    return <Redirect href={door === 'roster' && codesEnabled ? '/invite' : '/apply'} />;
   }
   if (member) return <Redirect href="/discover" />;
   const go = (d: 'apply' | 'roster', to: '/apply' | '/invite') => { setDoor(d); router.push(live ? '/signin' : to); };

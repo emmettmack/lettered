@@ -18,6 +18,8 @@ const m = (x: Mode) => x.toLowerCase() as 'date' | 'friends';
 export const sendCode = (email: string) => db().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
 export const verifyCode = (email: string, token: string) => db().auth.verifyOtp({ email, token, type: 'email' });
 export const signOut = () => db().auth.signOut();
+/** Only for the App Review account named in flags.ts. */
+export const signInWithPassword = (email: string, password: string) => db().auth.signInWithPassword({ email, password });
 
 export type ApplicationInput = { name: string; birthdate: string; categories: string[]; song: string; answer: string; vouch?: string };
 /** Creates the profile and the application together. */
@@ -81,6 +83,7 @@ export const removeTrip = (id: string) => Promise.resolve(db().from('trips').del
 // ----- you, safety -----
 export const updateProfile = (me: string, patch: Record<string, unknown>) => Promise.resolve(db().from('profiles').update(patch).eq('id', me)).then(must);
 export const block = (me: string, target: string) => Promise.resolve(db().from('blocks').insert({ blocker: me, blocked: target })).then(must);
-export const report = (me: string, target: string, reason: string) => Promise.resolve(db().from('reports').insert({ reporter: me, target, reason })).then(must);
+/** Reports and blocks in one step. Three reports on one member pause them until a person reviews. */
+export const reportUser = (target: string, reason: string, context: 'profile' | 'chat') => Promise.resolve(db().rpc('report_user', { p_target: target, p_reason: reason, p_context: context })).then(must);
 export const logScreenshot = async () => must(await db().rpc('log_screenshot')) as number;
 export const deleteAccount = async () => { must(await db().rpc('delete_my_account')); await db().auth.signOut(); };

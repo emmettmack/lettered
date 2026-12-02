@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NowPlaying } from '@/components/NowPlaying';
+import { SafetyMenu } from '@/components/Safety';
 import { Photo } from '@/components/Photo';
 import { Glass, Sans, Serif, tap } from '@/components/ui';
 import type { Mode } from '@/lib/data';
@@ -28,6 +29,7 @@ export default function Discover() {
   const p = deck[0];
   const [ph, setPh] = useState(0);
   const [strike, setStrike] = useState<number | null>(null);
+  const [safety, setSafety] = useState(false);
   // A screenshot is logged. The first is a warning, the second removes you.
   useEffect(() => {
     if (!live || Platform.OS === 'web') return; // screenshots can't be detected in a browser
@@ -59,7 +61,14 @@ export default function Discover() {
       ) : null}
 
       <View style={{ paddingTop: i.top + 8, paddingHorizontal: 24 }} pointerEvents="box-none">
-        <ModeSwitch mode={mode} onChange={setMode} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <ModeSwitch mode={mode} onChange={setMode} />
+          {live && p && !paused && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Report or block" hitSlop={12} onPress={() => { tap(); setSafety(true); }}>
+              <Text style={{ fontFamily: font.sans, fontSize: 24, color: 'rgba(241,238,231,0.7)', marginTop: -2 }}>⋯</Text>
+            </Pressable>
+          )}
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Where you'll be" onPress={() => { tap(); router.push('/travel'); }} style={{ marginTop: 10, alignSelf: 'flex-start' }}>
           <Text style={{ fontFamily: font.sans, fontSize: 13, color: 'rgba(241,238,231,0.7)' }}>
             {where}{soon ? <Text style={{ color: 'rgba(241,238,231,0.45)' }}>  ·  next {soon}</Text> : null}
@@ -98,6 +107,8 @@ export default function Discover() {
       ) : (
         <Empty title="That’s everyone for today." body="New letters arrive at nine tomorrow morning." />
       )}
+
+      {safety && p && <SafetyMenu targetId={p.id} name={p.name} context="profile" onClose={() => setSafety(false)} onDone={() => decide(p.id, false)} />}
 
       {strike !== null && (
         <Pressable onPress={() => setStrike(null)} style={{ position: 'absolute', top: i.top + 60, left: 24, right: 24, padding: 16, borderRadius: 16, backgroundColor: 'rgba(12,12,11,0.92)', borderWidth: 1, borderColor: color.night3 }}>

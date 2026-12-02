@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { Band, Button, Sans, Screen, Serif, TextLink } from '@/components/ui';
+import { LegalLinks } from '@/components/LegalLinks';
+import { codesEnabled } from '@/lib/flags';
 import { useStore } from '@/lib/store';
 import { color, font } from '@/lib/theme';
 
@@ -43,7 +45,8 @@ export default function Accepted() {
       </ScrollView>
 
       <Button title="Start membership" onPress={() => router.push('/membership')} />
-      <TextLink title="I have a code" onPress={() => router.push('/code')} />
+      {codesEnabled && <TextLink title="I have a code" onPress={() => router.push('/code')} />}
+      <View style={{ paddingBottom: 8, paddingTop: 4 }}><LegalLinks /></View>
     </Screen>
   );
 }

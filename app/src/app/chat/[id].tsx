@@ -1,9 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Photo } from '@/components/Photo';
+import { SafetyMenu } from '@/components/Safety';
 import { Back, Glass, Screen, tap } from '@/components/ui';
-import * as api from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { live } from '@/lib/supabase';
 import { color, font } from '@/lib/theme';
@@ -12,7 +12,6 @@ export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { people, threads, send, markRead, loadThread, userId } = useStore();
   const [menu, setMenu] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
   const p = people.find((x) => x.id === id);
   const [text, setText] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
@@ -46,20 +45,7 @@ export default function Chat() {
             </Pressable>
           )}
         </View>
-        {menu && (
-          <View style={{ paddingHorizontal: 20, paddingVertical: 14, gap: 14, borderBottomWidth: 1, borderBottomColor: color.night3, backgroundColor: color.night2 }}>
-            {done ? <Text style={{ fontFamily: font.sans, fontSize: 15, color: color.bone }}>{done}</Text> : (
-              <>
-                <Pressable accessibilityRole="button" onPress={async () => { if (userId) await api.block(userId, p.id).catch(() => {}); setDone('Blocked. You won’t see each other again.'); }}>
-                  <Text style={{ fontFamily: font.sansMedium, fontSize: 15, color: color.bone }}>Block {p.name}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={async () => { if (userId) { await api.report(userId, p.id, 'Reported from chat').catch(() => {}); await api.block(userId, p.id).catch(() => {}); } setDone('Reported and blocked. We’ll review it.'); }}>
-                  <Text style={{ fontFamily: font.sansMedium, fontSize: 15, color: color.torch }}>Report {p.name}</Text>
-                </Pressable>
-              </>
-            )}
-          </View>
-        )}
+        {menu && <SafetyMenu targetId={p.id} name={p.name} context="chat" onClose={() => setMenu(false)} onDone={() => router.back()} />}
 
         <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 8, flexGrow: 1, justifyContent: 'flex-end' }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
           {msgs.length === 0 && <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.ash, textAlign: 'center', marginBottom: 24 }}>Say something worth answering.</Text>}

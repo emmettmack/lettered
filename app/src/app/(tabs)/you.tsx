@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LegalLinks } from '@/components/LegalLinks';
 import { Photo } from '@/components/Photo';
 import { Band, Label, Sans, Serif, tap } from '@/components/ui';
 import { fmtRange } from '@/lib/dates';
@@ -51,6 +52,12 @@ export default function You() {
           <Sans muted style={{ fontSize: 14, marginTop: 4 }}>$7.99 a month · renews monthly</Sans>
         </View>
         <Band width={40} height={4} />
+      </View>
+
+      <Label style={{ marginTop: 40 }}>Help</Label>
+      <View style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: color.night3, gap: 14 }}>
+        <LegalLinks align="flex-start" />
+        <Sans muted style={{ fontSize: 14 }}>hello@letteredclub.com</Sans>
       </View>
 
       {live ? (
