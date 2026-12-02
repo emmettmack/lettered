@@ -68,11 +68,11 @@ export default function You() {
             <TextInput
               value={demoPw}
               onChangeText={(t) => { setDemoPw(t); setDemoWrong(false); }}
-              onSubmitEditing={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE)) : setDemoWrong(true))}
+              onSubmitEditing={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}
               secureTextEntry autoCapitalize="none" autoCorrect={false} autoFocus placeholder="Password" placeholderTextColor={color.smoke}
               style={{ flex: 1, fontFamily: font.sans, fontSize: 15, color: color.bone, borderBottomWidth: 1, borderBottomColor: demoWrong ? color.torch : color.night3, paddingVertical: 6 }}
             />
-            <Pressable accessibilityRole="button" onPress={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE)) : setDemoWrong(true))}>
+            <Pressable accessibilityRole="button" onPress={() => (demoPw === 'Lettered' ? (setDemoPw(''), setDemoOpen(false), Linking.openURL(SITE + '/demo/')) : setDemoWrong(true))}>
               <Text style={{ fontFamily: font.sansMedium, fontSize: 14, color: color.bone }}>Open</Text>
             </Pressable>
           </View>
