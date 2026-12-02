@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Torch } from '@/components/Torch';
 import { Button, Sans, Screen, TextLink } from '@/components/ui';
-import { codesEnabled } from '@/lib/flags';
+import { codesEnabled, membersOpen } from '@/lib/flags';
 import { rulesSeen } from '@/lib/onboarding';
 import { live } from '@/lib/supabase';
 import { useStore } from '@/lib/store';
@@ -24,10 +24,10 @@ export default function Cover() {
     if (member) return <Redirect href={hasProfile ? '/discover' : '/join'} />;
     if (stage === 'accepted') return <AcceptedGate uid={userId} />;
     if (stage === 'received') return <Redirect href="/received" />;
-    return <Redirect href={door === 'roster' && codesEnabled ? '/invite' : '/join'} />;
+    return <Redirect href={door === 'roster' && codesEnabled && membersOpen ? '/invite' : '/join'} />;
   }
   if (member) return <Redirect href="/discover" />;
-  const go = (d: 'apply' | 'roster', to: '/join' | '/invite') => { setDoor(d); router.push(live ? '/signin' : to); };
+  const go = (d: 'apply' | 'roster', to: '/join' | '/invite') => { setDoor(d); router.push(live ? '/signin' : to === '/invite' && !membersOpen ? '/join' : to); };
 
   return (
     <Screen>

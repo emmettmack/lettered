@@ -1,3 +1,4 @@
+import { membersOpen } from '@/lib/flags';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as api from './api';
 import { openers, people as mockPeople, type Message, type Mode, type Person } from './data';
@@ -148,7 +149,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const uid = data.session?.user.id ?? null;
     if (!uid) return setS((p) => ({ ...p, booted: true, userId: null, stage: 'out', member: false }));
     try {
-      const member = await api.isMember();
+      const member = membersOpen && (await api.isMember());
       const state = member ? 'member' : await api.applicationState();
       // Load the member's data first, so the cover never routes on a half-loaded profile.
       if (member) await loadMember(uid);
