@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Back, Button, Chip, Label, Sans, Screen, Serif, tap } from '@/components/ui';
 import * as api from '@/lib/api';
 import { sportCategories } from '@/lib/data';
@@ -84,7 +84,7 @@ export default function Apply() {
               {live && (
                 <>
                   <Label style={{ marginTop: 36 }}>Birthday</Label>
-                  <Field value={birth} onChangeText={setBirth} placeholder="MM/DD/YYYY" />
+                  <BirthdayField value={birth} onChange={setBirth} />
                 </>
               )}
               <Label style={{ marginTop: 36 }}>What you do</Label>
@@ -133,6 +133,35 @@ export default function Apply() {
         <Button title={step < STEPS ? 'Continue' : busy ? 'Sending…' : 'Submit'} disabled={!ready || busy} onPress={next} />
       </KeyboardAvoidingView>
     </Screen>
+  );
+}
+
+// MM/DD/YYYY with the slashes always showing. Type digits only; they fill in between the slashes.
+const fmtBirth = (d: string) => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('/');
+function BirthdayField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [focus, setFocus] = useState(false);
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  const template: (number | '/')[] = [0, 1, '/', 2, 3, '/', 4, 5, 6, 7];
+  const hint = 'MMDDYYYY';
+  return (
+    <View style={{ marginTop: 10, borderBottomWidth: 1, borderBottomColor: focus ? color.ash : color.night3, paddingVertical: 10 }}>
+      <Text style={{ fontFamily: font.sans, fontSize: 19, letterSpacing: 1.5 }}>
+        {template.map((c, k) => c === '/'
+          ? <Text key={k} style={{ color: color.smoke }}>/</Text>
+          : <Text key={k} style={{ color: digits[c] ? color.bone : c === digits.length && focus ? color.ash : color.smoke }}>{digits[c] ?? hint[c]}</Text>)}
+      </Text>
+      <TextInput
+        accessibilityLabel="Birthday, month day year"
+        value={digits}
+        onChangeText={(t) => onChange(fmtBirth(t.replace(/\D/g, '').slice(0, 8)))}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
+        keyboardType="number-pad"
+        maxLength={8}
+        caretHidden
+        style={[StyleSheet.absoluteFill, { opacity: 0, color: 'transparent' }]}
+      />
+    </View>
   );
 }
 
