@@ -1,10 +1,12 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { LegalLinks } from '@/components/LegalLinks';
 import { MIN_PHOTOS, PhotoGrid } from '@/components/PhotoGrid';
 import { Back, Button, Chip, Label, Sans, Screen, Serif } from '@/components/ui';
 import * as api from '@/lib/api';
 import { sportCategories } from '@/lib/data';
+import { clearDraft, loadDraft, saveDraft } from '@/lib/draft';
 import { phoneVerify } from '@/lib/flags';
 import { useStore } from '@/lib/store';
 import { live } from '@/lib/supabase';
@@ -62,6 +64,26 @@ export default function Apply() {
   const [codeSent, setCodeSent] = useState(false);
   const [emailCode, setEmailCode] = useState('');
 
+  // The application is saved on this phone as they go, and forgotten once it is sent.
+  const [restored, setRestored] = useState(!live);
+  useEffect(() => {
+    if (!live) return;
+    loadDraft().then((d) => {
+      if (d) {
+        const f = d.fields;
+        setFirst(f.first); setLast(f.last); setBirth(f.birth); setInsta(f.insta); setKinds(f.kinds);
+        setSong(f.song); setAnswer(f.answer); setVouch(f.vouch); setEmail(f.email); setStep(f.step); setCodeSent(f.codeSent);
+        setUris(d.photos);
+      }
+      setRestored(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (!live || !restored) return;
+    const t = setTimeout(() => saveDraft({ fields: { first, last, birth, insta, kinds, song, answer, vouch, email, step, codeSent }, photos: uris }), 400);
+    return () => clearTimeout(t);
+  }, [restored, first, last, birth, insta, kinds, song, answer, vouch, email, step, codeSent, uris]);
+
   const digits = phoneDigits(phone);
   const photoCount = uris.filter(Boolean).length;
   const verifying = askPhone && live && phoneVerify && !phoneOk;
@@ -94,6 +116,7 @@ export default function Apply() {
       await api.apply({ name: first.trim(), lastName: last.trim(), phone: askPhone ? `+1${digits}` : '', instagram: insta.trim().replace(/^@/, '').toLowerCase(), birthdate: isoBirth(birth)!, categories: kinds, song, answer, vouch });
       const chosen = uris.filter((u): u is string => !!u);
       for (let i = 0; i < chosen.length; i++) await api.uploadPhoto(chosen[i], i);
+      await clearDraft();
       await refresh();
       router.replace(member ? '/discover' : '/received');
     } catch (e) {
@@ -116,7 +139,7 @@ export default function Apply() {
     if (error) { setBusy(false); return setErr('That code didn’t work.'); }
     // An address that already has an account is just logged in. Its existing application is not overwritten.
     const state = await api.applicationState().catch(() => 'none');
-    if (state !== 'none') { await refresh(); setBusy(false); return router.replace('/status'); }
+    if (state !== 'none') { await clearDraft(); await refresh(); setBusy(false); return router.replace('/status'); }
     setBusy(false);
     await submit();
   };
@@ -128,7 +151,7 @@ export default function Apply() {
     return live ? submit() : router.replace('/received');
   };
 
-  if (needEmail === null) return <Screen><View /></Screen>;
+  if (needEmail === null || !restored) return <Screen><View /></Screen>;
 
   return (
     <Screen>
@@ -214,6 +237,8 @@ export default function Apply() {
               {codeSent
                 ? <Field value={emailCode} onChangeText={(t) => setEmailCode(t.replace(/\D/g, '').slice(0, 8))} placeholder="00000000" keyboardType="number-pad" autoComplete="one-time-code" />
                 : <Field value={email} onChangeText={(t) => { setEmail(t); setErr(null); }} placeholder="you@email.com" keyboardType="email-address" autoComplete="email" autoCapitalize="none" />}
+              <Sans muted style={{ fontSize: 13, marginTop: 28, marginBottom: 10 }}>By submitting, you agree to our Terms and Privacy Policy.</Sans>
+              <LegalLinks align="flex-start" />
             </>
           )}
         </ScrollView>
